@@ -111,6 +111,7 @@ fn rail(app: &mut App, ui: &mut egui::Ui, height: f32) {
             let entries = [
                 (Icon::Home, "nav-home", Screen::Home),
                 (Icon::Sliders, "nav-options", Screen::LaunchOptions),
+                (Icon::Trophy, "nav-achievements", Screen::Achievements),
                 (Icon::Shield, "nav-maintain", Screen::Maintenance),
                 (Icon::Bubble, "nav-bug", Screen::BugReport),
             ];
@@ -121,6 +122,11 @@ fn rail(app: &mut App, ui: &mut egui::Ui, height: f32) {
                     .clicked()
                 {
                     app.screen = screen;
+                    // The page shows what the files hold now, not what
+                    // they held when the launcher started.
+                    if screen == Screen::Achievements {
+                        crate::screens::achievements::reload(app);
+                    }
                 }
             }
 
@@ -213,6 +219,17 @@ fn stats(app: &mut App, ui: &mut egui::Ui) {
     stat_row(ui, Icon::Play, &app.t("home-stat-last-played"), &last);
     ui.add_space(14.0);
     stat_row(ui, Icon::Clock, &app.t("home-stat-playtime"), &played);
+    // Only when the installed ReCoF ships a list of achievements: an older
+    // one has none to count.
+    if let Some((unlocked, total)) = crate::screens::achievements::summary(app) {
+        ui.add_space(14.0);
+        stat_row(
+            ui,
+            Icon::Trophy,
+            &app.t("home-stat-achievements"),
+            &format!("{unlocked} / {total}"),
+        );
+    }
     ui.add_space(14.0);
     stat_row(ui, Icon::Layers, &app.t("home-stat-version"), &version);
 }

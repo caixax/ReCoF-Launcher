@@ -44,6 +44,31 @@ pub enum Icon {
     Globe,
     /// discord (brands). ReCoF's Discord server.
     Discord,
+    /// trophy. The achievements, and an unlocked one.
+    Trophy,
+    /// lock. An achievement not unlocked yet.
+    Lock,
+    /// circle-check. An achievements file that checks out.
+    Verified,
+    /// triangle-exclamation. An achievements file that was changed.
+    Warning,
+    /// circle-question. An achievements file this build cannot check.
+    Question,
+    /// book. An achievements category.
+    Book,
+    /// skull. An achievements category.
+    Skull,
+    /// scale-balanced. An achievements category.
+    Scale,
+    /// flag. An achievements category.
+    Flag,
+    /// users. An achievements category, and an achievement earned in
+    /// co-op.
+    Users,
+    /// stopwatch. An achievements category.
+    Stopwatch,
+    /// eye. An achievements category.
+    Eye,
 }
 
 impl Icon {
@@ -63,6 +88,34 @@ impl Icon {
             Icon::GitHub => ('\u{f09b}', BRANDS),
             Icon::Globe => ('\u{f0ac}', SOLID),
             Icon::Discord => ('\u{f392}', BRANDS),
+            Icon::Trophy => ('\u{f091}', SOLID),
+            Icon::Lock => ('\u{f023}', SOLID),
+            Icon::Verified => ('\u{f058}', SOLID),
+            Icon::Warning => ('\u{f071}', SOLID),
+            Icon::Question => ('\u{f059}', SOLID),
+            Icon::Book => ('\u{f02d}', SOLID),
+            Icon::Skull => ('\u{f54c}', SOLID),
+            Icon::Scale => ('\u{f24e}', SOLID),
+            Icon::Flag => ('\u{f024}', SOLID),
+            Icon::Users => ('\u{f0c0}', SOLID),
+            Icon::Stopwatch => ('\u{f2f2}', SOLID),
+            Icon::Eye => ('\u{f06e}', SOLID),
+        }
+    }
+
+    /// The picture for an achievements category, from the one word the
+    /// list names it with. A word the launcher does not know gets the
+    /// trophy, so a newer list still draws.
+    pub fn for_category(word: &str) -> Icon {
+        match word.trim().to_ascii_lowercase().as_str() {
+            "book" => Icon::Book,
+            "skull" => Icon::Skull,
+            "scale" => Icon::Scale,
+            "flag" => Icon::Flag,
+            "users" => Icon::Users,
+            "stopwatch" => Icon::Stopwatch,
+            "eye" => Icon::Eye,
+            _ => Icon::Trophy,
         }
     }
 
@@ -114,7 +167,38 @@ mod tests {
         Icon::GitHub,
         Icon::Globe,
         Icon::Discord,
+        Icon::Trophy,
+        Icon::Lock,
+        Icon::Verified,
+        Icon::Warning,
+        Icon::Question,
+        Icon::Book,
+        Icon::Skull,
+        Icon::Scale,
+        Icon::Flag,
+        Icon::Users,
+        Icon::Stopwatch,
+        Icon::Eye,
     ];
+
+    #[test]
+    fn every_category_word_of_the_list_has_its_own_picture() {
+        for (word, icon) in [
+            ("book", Icon::Book),
+            ("skull", Icon::Skull),
+            ("scale", Icon::Scale),
+            ("flag", Icon::Flag),
+            ("users", Icon::Users),
+            ("stopwatch", Icon::Stopwatch),
+            ("eye", Icon::Eye),
+            ("Eye ", Icon::Eye),
+        ] {
+            assert_eq!(Icon::for_category(word), icon, "{word}");
+        }
+        // A word from a newer list draws something rather than nothing.
+        assert_eq!(Icon::for_category("rocket"), Icon::Trophy);
+        assert_eq!(Icon::for_category(""), Icon::Trophy);
+    }
 
     /// A context with the launcher's fonts in place, as the app has them.
     fn context() -> egui::Context {

@@ -32,6 +32,8 @@ pub enum Screen {
     Home,
     /// The options the game is started with, off the main screen.
     LaunchOptions,
+    /// ReCoF's achievements, read from the game's signed file.
+    Achievements,
     Settings,
     Maintenance,
     BugReport,
@@ -230,6 +232,9 @@ pub struct App {
     /// The Windows Security exclusions: what to offer and how it went.
     pub defender: crate::screens::security::DefenderState,
 
+    /// The achievements: what was read last, and the page's choices.
+    pub achievements: crate::screens::achievements::AchievementsState,
+
     /// The console variables the game saved in the copy, and when they
     /// were read.
     saved_cvars: Option<(
@@ -325,6 +330,7 @@ impl App {
             backups_listed: false,
             import_plan: None,
             defender: Default::default(),
+            achievements: Default::default(),
             saved_cvars: None,
         };
 
@@ -354,6 +360,8 @@ impl App {
         // Whether to offer the Windows Security exclusions, also asked
         // on its own thread: finding out starts PowerShell.
         screens::security::check(&mut app, true);
+        // The count on the main screen, read on its own thread too.
+        screens::achievements::reload(&mut app);
         app
     }
 
@@ -548,6 +556,7 @@ impl App {
                 // The new copy is a folder Defender has not been told
                 // about yet.
                 screens::security::check(self, true);
+                screens::achievements::reload(self);
                 if self.shortcut_on_install {
                     self.shortcut_on_install = false;
                     if let Some(root) = self.settings.install_path.clone() {
@@ -580,6 +589,7 @@ impl App {
                     if let Some(path) = &self.settings.install_path {
                         self.installed = InstalledState::load(path).ok().flatten();
                     }
+                    screens::achievements::reload(self);
                 }
             }
             Event::Verified(report) => {
@@ -608,6 +618,7 @@ impl App {
                     self.t_args("move-done", &[("path", path.display().to_string())]),
                 ));
                 screens::security::check(self, true);
+                screens::achievements::reload(self);
             }
             Event::Uninstalled => {
                 self.progress = None;
@@ -618,6 +629,8 @@ impl App {
                 self.detect_requested = false;
                 self.notice = Some(Notice::good(self.t("uninstall-done")));
                 screens::security::forget_folders(self);
+                // With no copy there is no list, so this empties the page.
+                screens::achievements::reload(self);
             }
             Event::FetchProgress(progress) => {
                 self.progress = Some(self.fetch_progress(progress));
@@ -643,6 +656,8 @@ impl App {
                 self.notice = Some(Notice::good(
                     self.t_args("update-done", &[("version", version)]),
                 ));
+                // A new release may bring a new list.
+                screens::achievements::reload(self);
             }
             Event::SelfUpdated(version) => {
                 self.progress = None;
@@ -707,6 +722,7 @@ impl App {
             Event::DefenderNotExcluded { declined } => {
                 screens::security::not_excluded(self, declined)
             }
+            Event::Achievements(found) => screens::achievements::loaded(self, *found),
             Event::Failed {
                 message_id,
                 args,
@@ -909,6 +925,10 @@ impl App {
     /// system for the process list, which is not something to do sixty
     /// times a second. The Discord presence is the game's own (ReCoF's
     /// client.dll), so the launcher shows none.
+    ///
+    /// The achievements are read again on the same poll while the game
+    /// runs, and once more when it closes, so one unlocked in game shows
+    /// up a few seconds later. The read is on a background thread.
     fn watch_game(&mut self) {
         const EVERY: std::time::Duration = std::time::Duration::from_secs(3);
         const WRITE_EVERY: std::time::Duration = std::time::Duration::from_secs(60);
@@ -925,6 +945,9 @@ impl App {
         );
 
         self.count_playtime(running, since_last, WRITE_EVERY);
+        if running || self.game_running {
+            screens::achievements::reload(self);
+        }
         self.game_running = running;
     }
 
@@ -970,6 +993,7 @@ impl App {
             Screen::Installing => screens::setup::installing(self, ui),
             Screen::Home => screens::home::home(self, ui),
             Screen::LaunchOptions => screens::home::launch_screen(self, ui),
+            Screen::Achievements => screens::achievements::page(self, ui),
             Screen::Settings => screens::tools::settings(self, ui),
             Screen::Maintenance => screens::tools::maintenance(self, ui),
             Screen::BugReport => screens::tools::bug_report(self, ui),

@@ -1,5 +1,6 @@
 //! The screens, one module per part of the flow.
 
+pub mod achievements;
 pub mod home;
 pub mod security;
 pub mod setup;

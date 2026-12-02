@@ -182,6 +182,10 @@ pub enum Job {
     },
     /// Add the folders to the exclusions, behind one administrator prompt.
     DefenderExclude { folders: Vec<PathBuf> },
+
+    /// Read the list of achievements at `list` and every account's
+    /// achievements file, and check them. Only ever reads.
+    LoadAchievements { list: PathBuf },
 }
 
 /// Where a shortcut goes.
@@ -242,6 +246,8 @@ pub enum Event {
     DefenderNotExcluded {
         declined: bool,
     },
+    /// What the achievements list and files hold now.
+    Achievements(Box<crate::screens::achievements::Achievements>),
 
     /// A job failed. The message id is what the user sees; the detail goes
     /// to the log and the bug report.
@@ -406,6 +412,7 @@ fn is_from_background(event: &Event) -> bool {
         Event::DefenderChecked { .. }
             | Event::DefenderExcluded(_)
             | Event::DefenderNotExcluded { .. }
+            | Event::Achievements(_)
     )
 }
 
@@ -763,6 +770,10 @@ fn run(job: Job, cancel: &Arc<AtomicBool>, emit: &dyn Fn(Event)) {
                 }
             });
         }
+
+        Job::LoadAchievements { list } => emit(Event::Achievements(Box::new(
+            crate::screens::achievements::load(&list),
+        ))),
     }
 }
 
