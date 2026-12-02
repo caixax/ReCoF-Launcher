@@ -9,7 +9,8 @@ use windows::core::GUID;
 use windows::Win32::Foundation::S_OK;
 use windows::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86,
-    FOLDERID_Programs, FOLDERID_Windows, SHGetKnownFolderPath, KF_FLAG_DEFAULT,
+    FOLDERID_Programs, FOLDERID_RoamingAppData, FOLDERID_Windows, SHGetKnownFolderPath,
+    KF_FLAG_DEFAULT,
 };
 
 use crate::{PlatformError, Result};
@@ -18,6 +19,13 @@ use crate::{PlatformError, Result};
 /// and the version store.
 pub fn local_app_data() -> Result<PathBuf> {
     known_folder(&FOLDERID_LocalAppData, "FOLDERID_LocalAppData")
+}
+
+/// `%APPDATA%`, where ReCoF keeps what belongs to the player rather than
+/// to one copy of the game, such as the achievements file. The launcher
+/// only reads there.
+pub fn roaming_app_data() -> Result<PathBuf> {
+    known_folder(&FOLDERID_RoamingAppData, "FOLDERID_RoamingAppData")
 }
 
 /// The user's desktop, for the optional shortcut.
