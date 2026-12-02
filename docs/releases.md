@@ -36,6 +36,16 @@ gh secret set RECOF_LAUNCHER_SIGNING_KEY < keys/recof-2026b.secret.key
 
 Generate the new key, add it to `TRUSTED_KEYS` **alongside** the old one, and ship that launcher. Once enough people are on it, start signing with the new key. Drop the old entry a few versions later. A launcher that only trusts the new key cannot verify anything signed with the old one, so the overlap is what keeps updates working.
 
+## The achievements key
+
+ReCoF's game signs the player's achievements file with HMAC-SHA256, and the launcher checks it with the same 32 byte key (ReCoF's `docs/achievements.md` describes the file). The key is 64 hex digits in `keys/achievements.key` on the release machine, never committed, and the same digits in the secret `RECOF_ACHIEVEMENT_KEY`:
+
+```sh
+gh secret set RECOF_ACHIEVEMENT_KEY < keys/achievements.key
+```
+
+`crates/recof-core/build.rs` reads the variable, or else the file, and embeds the key masked so it is not in the executable as plain bytes. A build with neither, such as anyone's build from source, has no key and shows every achievements file as unverified; the build prints a warning saying so. The release workflow passes the secret to its release build only.
+
 ## Releasing ReCoF
 
 Build ReCoF and collect what the release installs into one folder, laid out exactly as it goes into the game: `hw.dll` at the top, `cryoffear/cl_dlls/client.dll` under it, and so on.

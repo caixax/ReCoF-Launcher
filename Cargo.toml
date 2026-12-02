@@ -34,6 +34,9 @@ egui = "0.37"
 fluent-bundle = "0.16"
 getrandom = "0.4"
 hex = "0.4"
+# The achievements file is signed with HMAC-SHA256. 0.13 is the release
+# that goes with sha2 0.11 (both on digest 0.11).
+hmac = "0.13"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 log = { version = "0.4", features = ["std"] }
 rfd = { version = "0.17", default-features = false }

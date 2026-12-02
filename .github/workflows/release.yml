@@ -35,7 +35,12 @@ jobs:
       - name: Tests
         run: cargo test --workspace --target x86_64-pc-windows-msvc
 
+      # The key that checks ReCoF's achievements file goes into the
+      # launcher here (recof-core's build.rs reads it, masked). Like the
+      # signing key below, it lives only in a secret.
       - name: Release build
+        env:
+          RECOF_ACHIEVEMENT_KEY: ${{ secrets.RECOF_ACHIEVEMENT_KEY }}
         run: cargo build --release --target x86_64-pc-windows-msvc
 
       - name: Version from the tag
