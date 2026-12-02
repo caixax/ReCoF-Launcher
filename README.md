@@ -29,6 +29,7 @@ This is a standalone MIT licensed project. It is not a replacement for `CoFLaunc
 - Starts ReCoF directly, or vanilla Cry of Fear through Steam.
 - Offers to add the launcher, its data folder and the ReCoF copy to the Windows Security (Microsoft Defender) exclusions, behind one administrator prompt, because neither ReCoF nor the launcher is signed yet and antivirus programs can wrongly block or delete their files. It asks at start and after an install when Defender's real-time protection is on, never excludes a Steam folder, a drive or a broad top level folder, and can add them again or stop asking from Settings, Behaviour.
 - Joins a server: Join a server, in the menu beside Play, starts ReCoF connected to the address you type (for servers such as [ReCoF Server](https://github.com/caixax/ReCoF-Server)).
+- Shows ReCoF's achievements, on a page of their own and as a count on the main screen. It reads the list the installed ReCoF ships and the file the game keeps for each Steam account in `%APPDATA%\ReCoF\achievements`, never writes there, and checks the file's signature, so a file edited by hand shows as modified and does not count. A launcher built from source has no key to check with and shows the file as unverified.
 
 ## Rules it follows
 
