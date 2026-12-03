@@ -20,6 +20,18 @@ use crate::worker::Job;
 
 /// Room on the right of a row for the date and the tags.
 const META_WIDTH: f32 = 200.0;
+/// The row's icon, square, and the space after it.
+const ICON_SIDE: f32 = 22.0;
+const ICON_GAP: f32 = 10.0;
+/// Text sizes of the name, the description and the date.
+const NAME_SIZE: f32 = 14.5;
+const DESCRIPTION_SIZE: f32 = 12.5;
+const DATE_SIZE: f32 = 12.0;
+/// Between the name and the description, and between the date and the tags.
+const LINE_GAP: f32 = 2.0;
+const META_GAP: f32 = 4.0;
+/// The height of the line of tags.
+const TAG_LINE: f32 = 18.0;
 
 /// What a read found, with the dates already in the player's time zone.
 #[derive(Debug, Clone, Default)]
@@ -495,48 +507,88 @@ fn row(
         .fill(fill)
         .stroke(egui::Stroke::new(1.0, stroke))
         .corner_radius(egui::CornerRadius::same(4))
-        .inner_margin(egui::Margin::symmetric(12, 9))
+        .inner_margin(egui::Margin::symmetric(12, 10))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            // Top aligned: the icon, the name and the date share the first
-            // line, whatever wraps below it.
-            ui.horizontal_top(|ui| {
-                let (rect, _) =
-                    ui.allocate_exact_size(egui::vec2(22.0, 20.0), egui::Sense::hover());
-                glyph.paint(ui.painter(), rect, glyph_colour);
-                ui.add_space(6.0);
+            // Laid out from measured sizes, so the icon, the two lines of
+            // text and the date column all sit on the middle of the row,
+            // however the name and description wrap.
+            let full = ui.available_width();
+            let meta = if open { META_WIDTH } else { 0.0 };
+            let text_left = ICON_SIDE + ICON_GAP;
+            let text_width =
+                (full - text_left - meta - if open { ICON_GAP } else { 0.0 }).max(120.0);
 
-                let meta = if open { META_WIDTH } else { 0.0 };
-                let width = (ui.available_width() - meta).max(120.0);
-                ui.allocate_ui_with_layout(
-                    egui::vec2(width, 0.0),
-                    egui::Layout::top_down(egui::Align::Min),
-                    |ui| {
-                        ui.set_width(width);
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(name).size(14.5).strong().color(title),
-                            )
-                            .wrap(),
-                        );
-                        ui.add(
-                            egui::Label::new(
-                                egui::RichText::new(description).size(12.5).color(text),
-                            )
-                            .wrap(),
-                        );
-                    },
+            let painter = ui.painter().clone();
+            let name_galley = painter.layout(
+                name,
+                egui::FontId::proportional(NAME_SIZE),
+                title,
+                text_width,
+            );
+            let description_galley = painter.layout(
+                description,
+                egui::FontId::proportional(DESCRIPTION_SIZE),
+                text,
+                text_width,
+            );
+            let text_height = name_galley.size().y + LINE_GAP + description_galley.size().y;
+            let meta_height = entry.map_or(0.0, |entry| meta_height(app, ui, dates, entry));
+            let height = text_height.max(meta_height).max(ICON_SIDE);
+
+            let (rect, _) = ui.allocate_exact_size(egui::vec2(full, height), egui::Sense::hover());
+            let middle = rect.center().y;
+
+            let icon = egui::Rect::from_center_size(
+                egui::pos2(rect.left() + ICON_SIDE / 2.0, middle),
+                egui::vec2(ICON_SIDE, ICON_SIDE),
+            );
+            glyph.paint(&painter, icon, glyph_colour);
+
+            let top = middle - text_height / 2.0;
+            let name_height = name_galley.size().y;
+            painter.galley(egui::pos2(rect.left() + text_left, top), name_galley, title);
+            painter.galley(
+                egui::pos2(rect.left() + text_left, top + name_height + LINE_GAP),
+                description_galley,
+                text,
+            );
+
+            if let Some(entry) = entry {
+                let column = egui::Rect::from_min_size(
+                    egui::pos2(rect.right() - meta, middle - meta_height / 2.0),
+                    egui::vec2(meta, meta_height),
                 );
-
-                if let Some(entry) = entry {
-                    ui.with_layout(egui::Layout::top_down(egui::Align::Max), |ui| {
-                        ui.spacing_mut().item_spacing.y = 4.0;
-                        meta_column(app, ui, dates, entry);
-                    });
-                }
-            });
+                let mut child = ui.new_child(
+                    egui::UiBuilder::new()
+                        .max_rect(column)
+                        .layout(egui::Layout::top_down(egui::Align::Max)),
+                );
+                child.spacing_mut().item_spacing.y = META_GAP;
+                meta_column(app, &mut child, dates, entry);
+            }
         });
+}
+
+/// How tall the date column of an unlocked one is: the date line, and the
+/// line of tags when there is a difficulty or co-op to show.
+fn meta_height(app: &App, ui: &egui::Ui, dates: &BTreeMap<i64, String>, entry: &Unlocked) -> f32 {
+    let mut height = 0.0;
+    if let Some(date) = dates.get(&entry.time) {
+        let text = app.t_args("achievements-unlocked-on", &[("date", date.clone())]);
+        height += ui
+            .painter()
+            .layout_no_wrap(text, egui::FontId::proportional(DATE_SIZE), theme::TEXT_DIM)
+            .size()
+            .y;
+    }
+    if (1..=4).contains(&entry.difficulty) || entry.coop {
+        if height > 0.0 {
+            height += META_GAP;
+        }
+        height += TAG_LINE;
+    }
+    height
 }
 
 /// When it was unlocked, on which difficulty, and whether in co-op.
@@ -544,7 +596,7 @@ fn meta_column(app: &App, ui: &mut egui::Ui, dates: &BTreeMap<i64, String>, entr
     if let Some(date) = dates.get(&entry.time) {
         let label = ui.label(
             egui::RichText::new(app.t_args("achievements-unlocked-on", &[("date", date.clone())]))
-                .size(12.0)
+                .size(DATE_SIZE)
                 .color(theme::TEXT_DIM),
         );
         if !entry.build.is_empty() {
@@ -560,7 +612,7 @@ fn meta_column(app: &App, ui: &mut egui::Ui, dates: &BTreeMap<i64, String>, entr
     }
     // One line high: with all the height the row has left, the tags
     // would sit in the middle of it.
-    let line = egui::vec2(ui.available_width(), 18.0);
+    let line = egui::vec2(ui.available_width(), TAG_LINE);
     ui.allocate_ui_with_layout(
         line,
         egui::Layout::right_to_left(egui::Align::Center),
