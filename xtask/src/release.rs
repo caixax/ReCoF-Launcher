@@ -124,6 +124,9 @@ pub fn pack_recof(args: &[String], root: &Path) -> Result<(), String> {
         Some(name) => BTreeMap::from([("cvars".to_owned(), name)]),
         None => cvars_if_present(&files),
     };
+    if let Some(name) = data.get("cvars") {
+        check_cvars(&dir.join(name))?;
+    }
 
     pack(
         &dir,
@@ -358,6 +361,17 @@ fn fold_copies(files: &mut Vec<Entry>) -> Vec<(String, String, u64, String)> {
     });
 
     copies
+}
+
+/// Refuses a cvar data file with an entry the launcher would leave out
+/// (a bad name, a duplicate, a default it cannot pass), so no option is
+/// lost between the release and the player.
+fn check_cvars(path: &Path) -> Result<(), String> {
+    let bytes = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    let list: recof_core::launch::cvars::CvarFile = serde_json::from_slice(&bytes)
+        .map_err(|error| format!("{} is not a cvar file: {error}", path.display()))?;
+    list.check()
+        .map_err(|error| format!("{}: {error}", path.display()))
 }
 
 /// Notes a cvar data file if the folder has one under its usual name.

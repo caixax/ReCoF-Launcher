@@ -136,9 +136,10 @@ impl CvarFile {
     /// Reads and checks a cvar file from a stored release.
     pub fn load(path: &std::path::Path) -> Result<CvarFile> {
         let bytes = std::fs::read(path).map_err(|error| Error::io(path, error))?;
-        let file: CvarFile = serde_json::from_slice(&bytes).map_err(|error| Error::Journal {
-            detail: format!("{} is not a cvar file: {error}", path.display()),
-        })?;
+        let mut file: CvarFile =
+            serde_json::from_slice(&bytes).map_err(|error| Error::Journal {
+                detail: format!("{} is not a cvar file: {error}", path.display()),
+            })?;
 
         if file.schema != CVARS_SCHEMA {
             return Err(Error::Journal {
@@ -149,8 +150,28 @@ impl CvarFile {
                 ),
             });
         }
+        file.drop_unusable();
         file.check()?;
         Ok(file)
+    }
+
+    /// Leaves out the options this launcher cannot pass, each with a line
+    /// in the log, so one entry does not cost the player the whole list.
+    /// ReCoF 0.2.3 to 0.2.4-beta.3 list `rc_threads` with a default of -1,
+    /// and a minus sign cannot go on the command line (the engine reads it
+    /// as the start of a new switch), so that file was refused whole.
+    pub fn drop_unusable(&mut self) {
+        self.cvars.retain(|cvar| {
+            let usable = cvar.accepts(&cvar.default);
+            if !usable {
+                log::warn!(
+                    "{} is left out of the launch options: its default {:?} cannot be passed",
+                    cvar.name,
+                    cvar.default
+                );
+            }
+            usable
+        });
     }
 
     /// Rejects a file that would produce a broken command line.
@@ -721,6 +742,18 @@ mod tests {
         let mut bad_default = file();
         bad_default.cvars[0].default = "999".to_owned();
         assert!(bad_default.check().is_err());
+    }
+
+    #[test]
+    fn an_option_the_launcher_cannot_pass_is_left_out_not_the_whole_list() {
+        let mut list = file();
+        let total = list.cvars.len();
+        list.cvars[0].default = "-1".to_owned();
+        let left_out = list.cvars[0].name.clone();
+        list.drop_unusable();
+        assert_eq!(list.cvars.len(), total - 1);
+        assert!(list.cvars.iter().all(|cvar| cvar.name != left_out));
+        assert!(list.check().is_ok());
     }
 
     #[test]
