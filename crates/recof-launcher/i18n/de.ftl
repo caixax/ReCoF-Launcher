@@ -450,3 +450,8 @@ achievements-difficulty-3 = Schwer
 achievements-difficulty-4 = Albtraum
 achievements-coop = Koop
 achievements-coop-help = In einem Koop-Spiel verdient
+
+## The redesigned main screen and launch options
+home-ready = Bereit zum Spielen
+home-running = ReCoF läuft
+launch-options-help = Wie das Spiel startet: Anzeige, die Optionen von ReCoF und zusätzliche Argumente.

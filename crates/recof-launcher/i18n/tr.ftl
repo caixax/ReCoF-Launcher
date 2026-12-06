@@ -450,3 +450,8 @@ achievements-difficulty-3 = Zor
 achievements-difficulty-4 = Kabus
 achievements-coop = Co-op
 achievements-coop-help = Co-op oyunda kazanıldı
+
+## The redesigned main screen and launch options
+home-ready = Oynamaya hazır
+home-running = ReCoF çalışıyor
+launch-options-help = Oyunun nasıl başladığı: ekran, ReCoF seçenekleri ve ek argümanlar.

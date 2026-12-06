@@ -5,7 +5,7 @@ use recof_core::install::{RepairReport, VerifyEntry};
 use recof_core::manifest::Channel;
 use recof_core::space::format_bytes;
 
-use crate::app::{App, Confirm, ConfirmAction, Notice, Progress, Screen};
+use crate::app::{App, Confirm, ConfirmAction, Notice, Progress};
 use crate::i18n::LANGUAGES;
 use crate::theme;
 use crate::worker::{Job, ShortcutKind};
@@ -24,15 +24,9 @@ fn last_verify() -> Option<RepairReport> {
     LAST_VERIFY.lock().ok().and_then(|slot| slot.clone())
 }
 
-fn back_bar(app: &mut App, ui: &mut egui::Ui, title: &str) {
-    ui.horizontal(|ui| {
-        if ui.button(app.t("button-back")).clicked() {
-            app.screen = Screen::Home;
-        }
-        ui.add_space(6.0);
-        ui.label(egui::RichText::new(title).size(18.0).strong());
-    });
-    theme::rule(ui);
+/// A page's header; the sidebar is the way back.
+fn page_header(ui: &mut egui::Ui, title: &str) {
+    theme::page_title(ui, title, None);
 }
 
 /// Which part of the settings is showing.
@@ -70,20 +64,20 @@ impl SettingsTab {
 
 pub fn settings(app: &mut App, ui: &mut egui::Ui) {
     let title = app.t("settings-title");
-    back_bar(app, ui, &title);
+    page_header(ui, &title);
 
-    ui.horizontal_wrapped(|ui| {
-        for tab in SettingsTab::ALL {
-            let label = app.t(tab.key());
-            if ui
-                .selectable_label(app.settings_tab == tab, label)
-                .clicked()
-            {
-                app.settings_tab = tab;
-            }
-        }
-    });
-    theme::rule(ui);
+    let labels: Vec<String> = SettingsTab::ALL
+        .iter()
+        .map(|tab| app.t(tab.key()))
+        .collect();
+    let selected = SettingsTab::ALL
+        .iter()
+        .position(|tab| *tab == app.settings_tab)
+        .unwrap_or(0);
+    if let Some(index) = theme::tabs(ui, &labels, selected) {
+        app.settings_tab = SettingsTab::ALL[index];
+    }
+    ui.add_space(6.0);
 
     egui::ScrollArea::vertical().show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -111,9 +105,7 @@ fn look_tab(app: &mut App, ui: &mut egui::Ui) {
         let line_label = app.t("look-command-line");
         let mut changed = false;
 
-        changed |= ui
-            .checkbox(&mut app.settings.look.show_hero, hero_label)
-            .changed();
+        changed |= theme::checkbox(ui, &mut app.settings.look.show_hero, hero_label).changed();
 
         ui.add_enabled_ui(app.settings.look.show_hero, |ui| {
             ui.horizontal(|ui| {
@@ -128,12 +120,9 @@ fn look_tab(app: &mut App, ui: &mut egui::Ui) {
             theme::help(ui, &dim_help);
         });
 
-        changed |= ui
-            .checkbox(&mut app.settings.look.grain, grain_label)
-            .changed();
-        changed |= ui
-            .checkbox(&mut app.settings.look.show_command_line, line_label)
-            .changed();
+        changed |= theme::checkbox(ui, &mut app.settings.look.grain, grain_label).changed();
+        changed |=
+            theme::checkbox(ui, &mut app.settings.look.show_command_line, line_label).changed();
 
         if changed {
             app.save_settings();
@@ -170,13 +159,13 @@ fn look_tab(app: &mut App, ui: &mut egui::Ui) {
 
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            if ui.button(app.t("look-open-theme")).clicked() {
+            if theme::button(ui, app.t("look-open-theme")).clicked() {
                 let folder = app.paths.theme_dir().display().to_string();
                 if let Err(error) = recof_platform::open_in_shell(&folder) {
                     log::warn!("the theme folder could not be opened: {error}");
                 }
             }
-            if ui.button(app.t("look-reload-art")).clicked() {
+            if theme::button(ui, app.t("look-reload-art")).clicked() {
                 let ctx = ui.ctx().clone();
                 app.reload_artwork(&ctx);
             }
@@ -184,7 +173,7 @@ fn look_tab(app: &mut App, ui: &mut egui::Ui) {
             // the user put there by hand is theirs to remove.
             if recof_core::artwork::source(&app.paths.theme_dir())
                 == recof_core::artwork::Source::Release
-                && ui.button(app.t("look-forget-art")).clicked()
+                && theme::button(ui, app.t("look-forget-art")).clicked()
             {
                 if let Err(error) = recof_core::artwork::clear(&app.paths.theme_dir()) {
                     log::warn!("the artwork could not be removed: {error}");
@@ -292,7 +281,7 @@ fn updates_tab(app: &mut App, ui: &mut egui::Ui) {
             let busy = app.update_checking;
             let label = app.t("updates-check-now");
             ui.add_enabled_ui(!busy, |ui| {
-                if ui.button(label).clicked() {
+                if theme::button(ui, label).clicked() {
                     crate::screens::updates::check_now(app);
                 }
             });
@@ -311,9 +300,8 @@ fn updates_tab(app: &mut App, ui: &mut egui::Ui) {
         let keep_label = app.t("settings-keep-versions");
         let mut changed = false;
 
-        changed |= ui
-            .checkbox(&mut app.settings.check_updates_on_start, updates_label)
-            .changed();
+        changed |=
+            theme::checkbox(ui, &mut app.settings.check_updates_on_start, updates_label).changed();
 
         ui.add_space(6.0);
         ui.horizontal(|ui| {
@@ -343,16 +331,15 @@ fn behaviour_tab(app: &mut App, ui: &mut egui::Ui) {
         let mut changed = false;
 
         ui.add_enabled_ui(!app.settings.behaviour.close_on_launch, |ui| {
-            changed |= ui
-                .checkbox(
-                    &mut app.settings.behaviour.minimize_on_launch,
-                    minimize_label,
-                )
-                .changed();
-        });
-        changed |= ui
-            .checkbox(&mut app.settings.behaviour.close_on_launch, close_label)
+            changed |= theme::checkbox(
+                ui,
+                &mut app.settings.behaviour.minimize_on_launch,
+                minimize_label,
+            )
             .changed();
+        });
+        changed |=
+            theme::checkbox(ui, &mut app.settings.behaviour.close_on_launch, close_label).changed();
         theme::help(ui, &close_help);
 
         if changed {
@@ -364,7 +351,7 @@ fn behaviour_tab(app: &mut App, ui: &mut egui::Ui) {
     crate::screens::security::settings_card(app, ui);
 
     ui.add_space(10.0);
-    if ui.button(app.t("settings-open-logs")).clicked() {
+    if theme::button(ui, app.t("settings-open-logs")).clicked() {
         let folder = app.paths.logs_dir().display().to_string();
         if let Err(error) = recof_platform::open_in_shell(&folder) {
             log::warn!("the log folder could not be opened: {error}");
@@ -433,7 +420,7 @@ fn about_tab(app: &mut App, ui: &mut egui::Ui) {
 
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            if ui.button(app.t("settings-open-logs")).clicked() {
+            if theme::button(ui, app.t("settings-open-logs")).clicked() {
                 let folder = app.paths.logs_dir().display().to_string();
                 if let Err(error) = recof_platform::open_in_shell(&folder) {
                     log::warn!("the log folder could not be opened: {error}");
@@ -449,7 +436,7 @@ pub const AUTHOR: &str = "caixax";
 
 pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
     let title = app.t("maintain-title");
-    back_bar(app, ui, &title);
+    page_header(ui, &title);
 
     let Some(install_root) = app.settings.install_path.clone() else {
         ui.label(egui::RichText::new(app.t("home-no-install")).color(theme::WARN));
@@ -467,7 +454,7 @@ pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
 
             ui.horizontal(|ui| {
                 ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-                    if ui.button(app.t("maintain-verify")).clicked() {
+                    if theme::button(ui, app.t("maintain-verify")).clicked() {
                         app.progress = Some(Progress {
                             headline: app.t("maintain-verify"),
                             ..Default::default()
@@ -491,7 +478,7 @@ pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
                             .is_some();
 
                         ui.add_enabled_ui(can_repair && !app.worker.is_busy(), |ui| {
-                            if ui.button(app.t("verify-repair")).clicked() {
+                            if theme::button(ui, app.t("verify-repair")).clicked() {
                                 start_repair(app, &install_root, &report);
                             }
                         });
@@ -542,7 +529,7 @@ pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
             theme::help(ui, &app.t("move-same-volume"));
             ui.add_space(6.0);
             ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-                if ui.button(app.t("move-to")).clicked() {
+                if theme::button(ui, app.t("move-to")).clicked() {
                     start_move(app, &install_root);
                 }
             });
@@ -568,15 +555,15 @@ pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
 
             let export_label = app.t("uninstall-export-first");
             let keep_label = app.t("uninstall-keep-backups");
-            if ui.checkbox(&mut export_saves, export_label).changed() {
+            if theme::checkbox(ui, &mut export_saves, export_label).changed() {
                 ui.data_mut(|data| data.insert_temp(export_id, export_saves));
             }
-            if ui.checkbox(&mut keep_backups, keep_label).changed() {
+            if theme::checkbox(ui, &mut keep_backups, keep_label).changed() {
                 ui.data_mut(|data| data.insert_temp(keep_id, keep_backups));
             }
 
             ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-                if ui.button(app.t("uninstall-title")).clicked() {
+                if theme::button(ui, app.t("uninstall-title")).clicked() {
                     app.confirm = Some(Confirm::new(
                         app.t_args(
                             "uninstall-confirm",
@@ -653,7 +640,7 @@ fn start_move(app: &mut App, install_root: &std::path::Path) {
 
 pub fn bug_report(app: &mut App, ui: &mut egui::Ui) {
     let title = app.t("bug-title");
-    back_bar(app, ui, &title);
+    page_header(ui, &title);
 
     theme::body(ui, &app.t("bug-explain"));
     ui.add_space(4.0);
@@ -673,7 +660,7 @@ pub fn bug_report(app: &mut App, ui: &mut egui::Ui) {
 
     ui.add_space(8.0);
     ui.horizontal(|ui| {
-        if ui.button(app.t("button-copy")).clicked() {
+        if theme::button(ui, app.t("button-copy")).clicked() {
             ui.ctx().copy_text(report.clone());
             app.notice = Some(Notice::good(app.t("bug-copied")));
         }
@@ -809,7 +796,7 @@ fn backups(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
         ui.add_space(6.0);
 
         ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-            if ui.button(app.t("backup-create")).clicked() {
+            if theme::button(ui, app.t("backup-create")).clicked() {
                 app.progress = Some(Progress {
                     headline: app.t("backup-create"),
                     ..Default::default()
@@ -887,7 +874,7 @@ fn import(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
         match app.import_plan.clone() {
             None => {
                 ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-                    if ui.button(app.t("maintain-import")).clicked() {
+                    if theme::button(ui, app.t("maintain-import")).clicked() {
                         app.progress = Some(Progress {
                             headline: app.t("import-title"),
                             ..Default::default()
@@ -902,7 +889,7 @@ fn import(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
             Some(plan) => {
                 if plan.to_write() == 0 {
                     theme::help(ui, &app.t("import-nothing-found"));
-                    if ui.button(app.t("button-close")).clicked() {
+                    if theme::button(ui, app.t("button-close")).clicked() {
                         app.import_plan = None;
                     }
                     return;
@@ -934,7 +921,7 @@ fn import(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-                        if ui.button(app.t("button-continue")).clicked() {
+                        if theme::button(ui, app.t("button-continue")).clicked() {
                             app.progress = Some(Progress {
                                 headline: app.t("import-title"),
                                 ..Default::default()
@@ -949,7 +936,7 @@ fn import(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
                             });
                         }
                     });
-                    if ui.button(app.t("button-cancel")).clicked() {
+                    if theme::button(ui, app.t("button-cancel")).clicked() {
                         app.import_plan = None;
                     }
                 });
@@ -969,7 +956,7 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
         let arguments = recof_core::launch::build(&app.settings.launch, &[]).join(" ");
 
         ui.horizontal(|ui| {
-            if ui.button(app.t("shortcut-desktop")).clicked() {
+            if theme::button(ui, app.t("shortcut-desktop")).clicked() {
                 app.worker.send(Job::MakeShortcut {
                     kind: ShortcutKind::Desktop,
                     install_root: install_root.to_path_buf(),
@@ -977,7 +964,7 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
                     name: "ReCoF".to_owned(),
                 });
             }
-            if ui.button(app.t("shortcut-start-menu")).clicked() {
+            if theme::button(ui, app.t("shortcut-start-menu")).clicked() {
                 app.worker.send(Job::MakeShortcut {
                     kind: ShortcutKind::StartMenu,
                     install_root: install_root.to_path_buf(),
@@ -1011,7 +998,7 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
         for user in &users {
             ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
                 let label = format!("{}  {}", app.t("shortcut-steam"), user.id);
-                if ui.button(label).clicked() {
+                if theme::button(ui, label).clicked() {
                     app.worker.send(Job::AddToSteam {
                         user: Box::new(user.clone()),
                         entry: Box::new(recof_core::steam::shortcuts::ShortcutEntry {

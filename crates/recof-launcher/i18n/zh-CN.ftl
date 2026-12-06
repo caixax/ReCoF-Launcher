@@ -449,3 +449,8 @@ achievements-difficulty-3 = 困难
 achievements-difficulty-4 = 噩梦
 achievements-coop = 合作
 achievements-coop-help = 在合作游戏中获得
+
+## The redesigned main screen and launch options
+home-ready = 准备就绪
+home-running = ReCoF 正在运行
+launch-options-help = 游戏的启动方式：显示、ReCoF 的选项和额外参数。

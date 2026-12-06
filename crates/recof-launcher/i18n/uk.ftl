@@ -449,3 +449,8 @@ achievements-difficulty-3 = Складно
 achievements-difficulty-4 = Кошмар
 achievements-coop = Кооператив
 achievements-coop-help = Отримано в кооперативній грі
+
+## The redesigned main screen and launch options
+home-ready = Готово до гри
+home-running = ReCoF запущено
+launch-options-help = Як запускається гра: екран, параметри ReCoF і додаткові аргументи.

@@ -171,14 +171,14 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                 if theme::primary_button(ui, &app.t("defender-add")).clicked() {
                     start_adding(app, offer.clone());
                 }
-                if ui.button(app.t("defender-not-now")).clicked() {
+                if theme::button(ui, app.t("defender-not-now")).clicked() {
                     app.defender
                         .dismissed
                         .extend(offer.iter().map(|folder| comparable(folder)));
                     app.defender.offer = None;
                     app.defender.problem = None;
                 }
-                if ui.button(app.t("defender-never")).clicked() {
+                if theme::button(ui, app.t("defender-never")).clicked() {
                     app.settings.defender.never_ask = true;
                     app.save_settings();
                     app.defender.offer = None;
@@ -217,7 +217,7 @@ pub fn settings_card(app: &mut App, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let can_add = !app.defender.adding && !folders.is_empty();
             ui.add_enabled_ui(can_add, |ui| {
-                if ui.button(app.t("defender-add")).clicked() {
+                if theme::button(ui, app.t("defender-add")).clicked() {
                     start_adding(app, folders.clone());
                 }
             });
@@ -230,10 +230,7 @@ pub fn settings_card(app: &mut App, ui: &mut egui::Ui) {
 
         ui.add_space(4.0);
         let mut offer_at_start = !app.settings.defender.never_ask;
-        if ui
-            .checkbox(&mut offer_at_start, app.t("defender-settings-ask"))
-            .changed()
-        {
+        if theme::checkbox(ui, &mut offer_at_start, app.t("defender-settings-ask")).changed() {
             app.settings.defender.never_ask = !offer_at_start;
             app.save_settings();
         }

@@ -106,7 +106,7 @@ pub fn intro(app: &mut App, ui: &mut egui::Ui, step: usize) {
     ui.add_space(10.0);
     theme::rule(ui);
     ui.horizontal(|ui| {
-        if step > 0 && ui.button(app.t("button-back")).clicked() {
+        if step > 0 && theme::button(ui, app.t("button-back")).clicked() {
             app.screen = Screen::Intro(step - 1);
         }
         let last = step + 1 >= INTRO_SCREENS;
@@ -124,7 +124,7 @@ pub fn intro(app: &mut App, ui: &mut egui::Ui, step: usize) {
                 app.screen = Screen::Intro(step + 1);
             }
         }
-        if !last && ui.button(app.t("button-skip")).clicked() {
+        if !last && theme::button(ui, app.t("button-skip")).clicked() {
             app.settings.intro_seen = true;
             app.save_settings();
             app.screen = Screen::Detect;
@@ -206,7 +206,7 @@ pub fn detect(app: &mut App, ui: &mut egui::Ui) {
             prepare_destination(app);
             app.screen = Screen::Destination;
         }
-        if ui.button(app.t("detect-pick-folder")).clicked() {
+        if theme::button(ui, app.t("detect-pick-folder")).clicked() {
             pick_game_folder(app);
         }
     });
@@ -367,7 +367,7 @@ pub fn destination(app: &mut App, ui: &mut egui::Ui) {
         );
         changed |= response.changed();
 
-        if ui.button(app.t("button-browse")).clicked() {
+        if theme::button(ui, app.t("button-browse")).clicked() {
             if let Some(folder) = rfd::FileDialog::new()
                 .set_title(app.t("install-destination"))
                 .pick_folder()
@@ -456,9 +456,9 @@ pub fn destination(app: &mut App, ui: &mut egui::Ui) {
 
     ui.add_space(8.0);
     let import_label = app.t("install-offer-import");
-    ui.checkbox(&mut app.import_on_install, import_label);
+    theme::checkbox(ui, &mut app.import_on_install, import_label);
     let shortcut_label = app.t("install-offer-shortcuts");
-    ui.checkbox(&mut app.shortcut_on_install, shortcut_label);
+    theme::checkbox(ui, &mut app.shortcut_on_install, shortcut_label);
 
     ui.add_space(8.0);
     release_card(app, ui);
@@ -475,7 +475,7 @@ pub fn destination(app: &mut App, ui: &mut egui::Ui) {
     let ready = problem.is_none() && fits && release.is_some() && !app.worker.is_busy();
 
     ui.horizontal(|ui| {
-        if ui.button(app.t("button-back")).clicked() {
+        if theme::button(ui, app.t("button-back")).clicked() {
             app.screen = Screen::Detect;
         }
 
@@ -490,7 +490,7 @@ pub fn destination(app: &mut App, ui: &mut egui::Ui) {
         if app.measurement.is_none()
             && problem.is_none()
             && !app.worker.is_busy()
-            && ui.button(app.t("button-retry")).clicked()
+            && theme::button(ui, app.t("button-retry")).clicked()
         {
             app.request_measure();
         }
@@ -566,7 +566,7 @@ fn release_card(app: &mut App, ui: &mut egui::Ui) {
                         .strong(),
                 );
                 theme::help(ui, &app.t("install-release-file-help"));
-                if ui.button(app.t("install-release-file-clear")).clicked() {
+                if theme::button(ui, app.t("install-release-file-clear")).clicked() {
                     app.install_file = None;
                 }
             }
@@ -606,7 +606,7 @@ fn release_card(app: &mut App, ui: &mut egui::Ui) {
                     "err-no-release"
                 };
                 theme::help(ui, &app.t(message));
-                if ui.button(app.t("button-retry")).clicked() {
+                if theme::button(ui, app.t("button-retry")).clicked() {
                     updates::check_now(app);
                 }
             }
@@ -614,7 +614,7 @@ fn release_card(app: &mut App, ui: &mut egui::Ui) {
 
         if app.install_file.is_none() {
             ui.add_space(6.0);
-            if ui.button(app.t("update-from-file")).clicked() {
+            if theme::button(ui, app.t("update-from-file")).clicked() {
                 if let Some(file) = rfd::FileDialog::new()
                     .set_title(app.t("update-from-file"))
                     .add_filter("zip", &["zip"])
@@ -680,7 +680,7 @@ pub fn installing(app: &mut App, ui: &mut egui::Ui) {
     theme::help(ui, &progress.detail);
 
     ui.add_space(20.0);
-    if ui.button(app.t("button-cancel")).clicked() {
+    if theme::button(ui, app.t("button-cancel")).clicked() {
         app.confirm = Some(Confirm::new(
             app.t("install-cancel-confirm"),
             app.t("button-yes"),

@@ -49,7 +49,55 @@ pub fn install_font(ctx: &egui::Context) {
             .families
             .insert(FontFamily::Name(name.into()), vec![name.to_owned()]);
     }
+
+    // Tahoma, the face the old dark skins were set in, from the copy
+    // Windows has; nothing of it travels with the launcher. Where it is
+    // missing the built in face stays, and bold falls back to it.
+    let proportional = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let mut bold = proportional.clone();
+    for (name, file, family) in [
+        ("tahoma", "tahoma.ttf", None),
+        ("tahoma-bold", "tahomabd.ttf", Some(())),
+    ] {
+        let Some(data) = system_font(file) else {
+            continue;
+        };
+        fonts.font_data.insert(
+            name.to_owned(),
+            std::sync::Arc::new(egui::FontData::from_owned(data)),
+        );
+        match family {
+            None => {
+                if let Some(list) = fonts.families.get_mut(&FontFamily::Proportional) {
+                    list.insert(0, name.to_owned());
+                }
+            }
+            Some(()) => bold.insert(0, name.to_owned()),
+        }
+    }
+    if !bold.first().is_some_and(|first| first == "tahoma-bold") {
+        // No bold face: the regular one, Tahoma when there is one.
+        bold = fonts
+            .families
+            .get(&FontFamily::Proportional)
+            .cloned()
+            .unwrap_or(proportional);
+    }
+    fonts
+        .families
+        .insert(FontFamily::Name(theme::BOLD.into()), bold);
     ctx.set_fonts(fonts);
+}
+
+/// A font file from the Windows fonts folder, when there is one.
+fn system_font(file: &str) -> Option<Vec<u8>> {
+    let windows = std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into());
+    let path = std::path::Path::new(&windows).join("Fonts").join(file);
+    std::fs::read(path).ok().filter(|data| data.len() > 1024)
 }
 
 /// A font id for the display family.
@@ -240,6 +288,18 @@ fn mix(from: Color32, to: Color32, t: f32) -> Color32 {
 /// is what the launcher is for; the second line is what this project adds.
 pub const TITLE: &str = "CRY OF FEAR";
 pub const SUBTITLE: &str = "RECOMPILED";
+
+/// The short name, large on the main screen's banner.
+pub const SHORT: &str = "RECOF";
+
+/// Which part of a texture to show so it covers an area without
+/// stretching, keeping its right edge: the banner's picture has its
+/// subject on the right and the title over the left.
+pub fn cover_right(texture: Vec2, area: Vec2) -> Rect {
+    let uv = cover(texture, area);
+    let shift = 1.0 - uv.right();
+    uv.translate(Vec2::new(shift * 0.8, 0.0))
+}
 
 /// Draws the wordmark, or the user's logo when there is one.
 ///

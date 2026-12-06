@@ -450,3 +450,8 @@ achievements-difficulty-3 = Difícil
 achievements-difficulty-4 = Pesadelo
 achievements-coop = Cooperativo
 achievements-coop-help = Conquistada em uma partida cooperativa
+
+## The redesigned main screen and launch options
+home-ready = Pronto para jogar
+home-running = O ReCoF está em execução
+launch-options-help = Como o jogo inicia: a tela, as opções do ReCoF e argumentos extras.

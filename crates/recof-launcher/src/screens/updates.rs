@@ -84,22 +84,6 @@ pub fn last_result(app: &mut App, ui: &mut egui::Ui) {
     };
 }
 
-/// The line on the main screen saying where things stand.
-pub fn status_line(app: &mut App, ui: &mut egui::Ui) {
-    if app.updates.offline {
-        theme::help(ui, &app.t("home-offline"));
-        return;
-    }
-    if app.update_checking {
-        theme::help(ui, &app.t("home-checking"));
-        ui.spinner();
-        return;
-    }
-    if app.update_check_requested && app.updates.recof.is_none() {
-        theme::help(ui, &app.t("home-up-to-date"));
-    }
-}
-
 /// The ReCoF update the main screen offers, and whether this launcher is
 /// too old to install it.
 ///
@@ -138,44 +122,6 @@ pub fn start_recof_update(app: &mut App, available: &recof_core::update::Availab
         now: crate::now_rfc3339(),
         stamp: crate::now_stamp(),
         keep_versions: app.settings.keep_versions,
-    });
-}
-
-/// The line beside the play button: a ReCoF update and the way to its
-/// notes, or where the update check stands.
-pub fn home_line(app: &mut App, ui: &mut egui::Ui) {
-    let Some((available, needs_newer)) = recof_update(app) else {
-        status_line(app, ui);
-        return;
-    };
-
-    ui.vertical(|ui| {
-        let line = app.t_args(
-            "update-available-title",
-            &[("version", available.version.to_string())],
-        );
-        ui.label(egui::RichText::new(line).strong().color(theme::GOOD));
-        if needs_newer {
-            ui.label(
-                egui::RichText::new(
-                    app.t_args(
-                        "update-launcher-first",
-                        &[(
-                            "needed",
-                            app.installed
-                                .as_ref()
-                                .map(|state| state.manifest.min_launcher.to_string())
-                                .unwrap_or_default(),
-                        )],
-                    ),
-                )
-                .size(12.0)
-                .color(theme::WARN),
-            );
-        }
-        if ui.small_button(app.t("update-changelog")).clicked() {
-            app.recof_notes_popup = true;
-        }
     });
 }
 
@@ -292,7 +238,7 @@ pub fn popups(app: &mut App, ctx: &egui::Context) {
                         app_data: app.paths.root().to_path_buf(),
                     });
                 }
-                if ui.button(app.t("update-skip-version")).clicked() {
+                if theme::button(ui, app.t("update-skip-version")).clicked() {
                     app.settings.skipped_launcher_version = Some(available.version.to_string());
                     app.save_settings();
                     app.launcher_popup = false;
@@ -342,7 +288,7 @@ fn recof_notes_popup(app: &mut App, ctx: &egui::Context) {
                     }
                 });
             }
-            if ui.button(app.t("button-close")).clicked() {
+            if theme::button(ui, app.t("button-close")).clicked() {
                 open = false;
             }
         });
@@ -383,7 +329,7 @@ fn restart_popup(app: &mut App, ctx: &egui::Context) {
                         }
                     }
                 }
-                if ui.button(app.t("update-later")).clicked() {
+                if theme::button(ui, app.t("update-later")).clicked() {
                     app.restart_popup = false;
                 }
             });
@@ -441,7 +387,7 @@ pub fn rollback(app: &mut App, ui: &mut egui::Ui) {
         for entry in older.iter().rev() {
             ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
                 let label = app.t_args("rollback-to", &[("version", entry.version.to_string())]);
-                if ui.button(label).clicked() {
+                if theme::button(ui, label).clicked() {
                     app.progress = Some(Progress {
                         headline: app.t("update-backup-first"),
                         ..Default::default()
@@ -472,7 +418,7 @@ pub fn from_file(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(6.0);
 
         ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
-            if ui.button(app.t("button-browse")).clicked() {
+            if theme::button(ui, app.t("button-browse")).clicked() {
                 let picked = rfd::FileDialog::new()
                     .set_title(app.t("update-from-file"))
                     .add_filter("zip", &["zip"])

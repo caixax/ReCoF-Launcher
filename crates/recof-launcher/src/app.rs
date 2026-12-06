@@ -896,19 +896,9 @@ impl eframe::App for App {
         }
 
         let ctx = ui.ctx().clone();
-        crate::brand::paint_background(
-            ui,
-            ui.max_rect(),
-            self.hero(),
-            self.settings.look.dim(),
-            self.grain(),
-        );
-        egui::Frame::new()
-            .inner_margin(egui::Margin::same(20))
-            .show(ui, |ui| {
-                ui.set_min_size(ui.available_size());
-                self.draw(ui);
-            });
+        // The grain setting turns the texture over the metal on and off.
+        theme::set_texture(&ctx, self.settings.look.grain);
+        crate::chrome::window(self, ui);
 
         screens::updates::popups(self, &ctx);
         screens::home::join_window(self, &ctx);
@@ -984,7 +974,8 @@ impl App {
         }
     }
 
-    fn draw(&mut self, ui: &mut egui::Ui) {
+    /// Draws the page that is showing, inside the window's frame.
+    pub(crate) fn draw(&mut self, ui: &mut egui::Ui) {
         match self.screen {
             Screen::Language => screens::setup::language(self, ui),
             Screen::Intro(step) => screens::setup::intro(self, ui, step),
@@ -1007,19 +998,7 @@ impl App {
         ) {
             screens::updates::progress(self, ui);
         }
-
-        if let Some(notice) = self.notice.clone() {
-            ui.add_space(10.0);
-            theme::rule(ui);
-            ui.horizontal(|ui| {
-                ui.label(
-                    egui::RichText::new(&notice.text).color(theme::status_color(notice.level)),
-                );
-                if ui.small_button(self.t("button-close")).clicked() {
-                    self.notice = None;
-                }
-            });
-        }
+        // The last message is in the status bar (chrome.rs).
     }
 
     fn draw_confirm(&mut self, ctx: &egui::Context) {
@@ -1037,17 +1016,17 @@ impl App {
                 theme::body(ui, &confirm.question);
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
-                    if ui.button(&confirm.confirm_label).clicked() {
+                    if theme::primary_button(ui, &confirm.confirm_label).clicked() {
                         self.run_confirmed(confirm.action.clone(), Some(ctx));
                         open = false;
                     }
                     if let Some((label, action)) = &confirm.alternative {
-                        if ui.button(label).clicked() {
+                        if theme::button(ui, label).clicked() {
                             self.run_confirmed(action.clone(), Some(ctx));
                             open = false;
                         }
                     }
-                    if ui.button(self.t("button-cancel")).clicked() {
+                    if theme::button(ui, self.t("button-cancel")).clicked() {
                         open = false;
                     }
                 });

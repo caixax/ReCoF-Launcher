@@ -451,3 +451,8 @@ achievements-difficulty-3 = Hard
 achievements-difficulty-4 = Nightmare
 achievements-coop = Co-op
 achievements-coop-help = Earned in a co-op game
+
+## The redesigned main screen and launch options
+home-ready = Ready to play
+home-running = ReCoF is running
+launch-options-help = How the game starts: the display, ReCoF's own options and any extra arguments.

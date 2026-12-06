@@ -18,26 +18,12 @@ pub const BRANDS: &str = "fa-brands";
 /// The icons the launcher uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Icon {
-    /// play. The play button, and the row for a last launch.
-    Play,
-    /// clock. The row for hours played.
-    Clock,
-    /// layer-group. The row for which version is installed.
-    Layers,
-    /// house. Back to the main screen.
-    Home,
     /// sliders. The options the game is started with.
     Sliders,
     /// gear. The launcher's own settings.
     Gear,
-    /// shield-halved. Verify, repair, move and uninstall.
-    Shield,
-    /// comment. Reporting a problem.
-    Bubble,
     /// folder-open. Opening the install on disk.
     Folder,
-    /// bars. The menu beside the play button.
-    Menu,
     /// github (brands). ReCoF's repository.
     GitHub,
     /// globe. ReCoF's website.
@@ -69,22 +55,23 @@ pub enum Icon {
     Stopwatch,
     /// eye. An achievements category.
     Eye,
+    /// desktop. The main screen, in the sidebar.
+    Desktop,
+    /// wrench. Maintenance, in the sidebar.
+    Wrench,
+    /// clipboard. Reporting a problem, in the sidebar.
+    Clipboard,
+    /// medal. The achievements, in the sidebar.
+    Medal,
 }
 
 impl Icon {
     /// The icon's character and the family it is in.
     pub fn glyph(self) -> (char, &'static str) {
         match self {
-            Icon::Play => ('\u{f04b}', SOLID),
-            Icon::Clock => ('\u{f017}', SOLID),
-            Icon::Layers => ('\u{f5fd}', SOLID),
-            Icon::Home => ('\u{f015}', SOLID),
             Icon::Sliders => ('\u{f1de}', SOLID),
             Icon::Gear => ('\u{f013}', SOLID),
-            Icon::Shield => ('\u{f3ed}', SOLID),
-            Icon::Bubble => ('\u{f075}', SOLID),
             Icon::Folder => ('\u{f07c}', SOLID),
-            Icon::Menu => ('\u{f0c9}', SOLID),
             Icon::GitHub => ('\u{f09b}', BRANDS),
             Icon::Globe => ('\u{f0ac}', SOLID),
             Icon::Discord => ('\u{f392}', BRANDS),
@@ -100,6 +87,10 @@ impl Icon {
             Icon::Users => ('\u{f0c0}', SOLID),
             Icon::Stopwatch => ('\u{f2f2}', SOLID),
             Icon::Eye => ('\u{f06e}', SOLID),
+            Icon::Desktop => ('\u{f390}', SOLID),
+            Icon::Wrench => ('\u{f0ad}', SOLID),
+            Icon::Clipboard => ('\u{f328}', SOLID),
+            Icon::Medal => ('\u{f5a2}', SOLID),
         }
     }
 
@@ -154,16 +145,9 @@ mod tests {
 
     /// Every icon, so a new one cannot be added without being checked.
     const ALL: &[Icon] = &[
-        Icon::Play,
-        Icon::Clock,
-        Icon::Layers,
-        Icon::Home,
         Icon::Sliders,
         Icon::Gear,
-        Icon::Shield,
-        Icon::Bubble,
         Icon::Folder,
-        Icon::Menu,
         Icon::GitHub,
         Icon::Globe,
         Icon::Discord,
@@ -179,6 +163,10 @@ mod tests {
         Icon::Users,
         Icon::Stopwatch,
         Icon::Eye,
+        Icon::Desktop,
+        Icon::Wrench,
+        Icon::Clipboard,
+        Icon::Medal,
     ];
 
     #[test]

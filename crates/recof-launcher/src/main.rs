@@ -6,6 +6,7 @@ mod app;
 mod art;
 mod brand;
 mod bundled;
+mod chrome;
 mod i18n;
 mod icon;
 mod markdown;
@@ -31,7 +32,9 @@ fn main() -> eframe::Result<()> {
     let mut viewport = egui::ViewportBuilder::default()
         .with_inner_size([1000.0, 680.0])
         .with_min_inner_size([860.0, 580.0])
-        .with_title(consts::APP_DISPLAY_NAME);
+        .with_title(consts::APP_DISPLAY_NAME)
+        // The launcher draws its own title bar and frame (chrome.rs).
+        .with_decorations(false);
     if let Ok(paths) = AppPaths::discover() {
         if let Err(error) = art::prepare(&paths.theme_dir()) {
             log::warn!("the theme folder could not be prepared: {error}");

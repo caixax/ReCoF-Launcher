@@ -13,7 +13,7 @@ use std::path::Path;
 use recof_core::achievements::{self, AccountFile, Achievement, Snapshot, Status, Unlocked};
 use recof_core::steam::accounts;
 
-use crate::app::{App, Screen};
+use crate::app::App;
 use crate::icon::Icon;
 use crate::theme;
 use crate::worker::Job;
@@ -163,42 +163,31 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
     // Taken out while drawing, so the page can read the translations on
     // the app and change its own state at the same time.
     let mut state = std::mem::take(&mut app.achievements);
-    let back = draw(app, &mut state, ui);
+    draw(app, &mut state, ui);
     app.achievements = state;
-    if back {
-        app.screen = Screen::Home;
-    }
 }
 
-/// Draws the page and returns whether Back was pressed.
-fn draw(app: &App, state: &mut AchievementsState, ui: &mut egui::Ui) -> bool {
-    let mut back = false;
-    ui.horizontal(|ui| {
-        back = ui.button(app.t("button-back")).clicked();
-        ui.add_space(6.0);
-        ui.label(
-            egui::RichText::new(app.t("achievements-title"))
-                .size(18.0)
-                .strong(),
-        );
-        let several = state
-            .loaded
-            .as_ref()
-            .is_some_and(|found| found.snapshot.list.is_some() && found.snapshot.files.len() > 1);
-        if several {
+/// Draws the page.
+fn draw(app: &App, state: &mut AchievementsState, ui: &mut egui::Ui) {
+    theme::page_title(ui, &app.t("achievements-title"), None);
+    let several = state
+        .loaded
+        .as_ref()
+        .is_some_and(|found| found.snapshot.list.is_some() && found.snapshot.files.len() > 1);
+    if several {
+        ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 account_picker(app, state, ui);
             });
-        }
-    });
-    theme::rule(ui);
+        });
+    }
 
     let Some(found) = &state.loaded else {
-        return back;
+        return;
     };
     let Some(list) = &found.snapshot.list else {
         theme::help(ui, &app.t("achievements-no-list"));
-        return back;
+        return;
     };
     let file = chosen(found, state.account.as_deref());
     let status = file.map(|file| &file.status);
@@ -268,7 +257,6 @@ fn draw(app: &App, state: &mut AchievementsState, ui: &mut egui::Ui) -> bool {
                 theme::help(ui, &app.t("achievements-filter-empty"));
             }
         });
-    back
 }
 
 /// The list of accounts that have a file, by their Steam name.
