@@ -12,6 +12,8 @@ The file in the repository is `crates/recof-launcher/assets/artwork/hero.jpg`. I
 
 The permission covers Greez's work. The picture is built on imagery from Cry of Fear, which belongs to Team Psykskallar, and nothing here is a grant from them. If they ask for it to go, it goes: delete the file from `assets/artwork`, and the next build falls back to the look the launcher draws for itself, with no other change needed.
 
+ReCoF's logo and icon are the project's own, the ones on recof.dev (`public/img/logo.png` and `public/img/icon.png` in the ReCoF-Website repository), added at the maintainer's request: `logo.png` and `icon.png` in `crates/recof-launcher/assets/artwork`, and `icon.ico`, the same icon at 16 to 64 pixels for the executable and the installer.
+
 ## Fonts
 
 The display face is Archivo Black by Omnibus Type, under the SIL Open Font License 1.1. The licence travels with it in `crates/recof-launcher/assets/ArchivoBlack-OFL.txt`.

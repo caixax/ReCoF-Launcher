@@ -8,6 +8,11 @@ What is in here now:
 
   hero.jpg    the background of the main screen, by Greez, used with
               permission. See CREDITS.md at the root of the repository.
+  logo.png    ReCoF's logo, the one on recof.dev, drawn over the banner.
+  icon.png    ReCoF's icon, the one on recof.dev: the window icon.
+  icon.ico    the same icon in the sizes Windows asks for, built into the
+              executable by build.rs, so Explorer and the shortcuts
+              show it.
 
 What else it takes, with no code change anywhere:
 

@@ -216,7 +216,8 @@ pub fn pack_installer(args: &[String], root: &Path) -> Result<(), String> {
             .to_string()
     };
 
-    let output = std::process::Command::new(&makensis)
+    let mut command = std::process::Command::new(&makensis);
+    command
         .arg("/V2")
         .arg("/INPUTCHARSET")
         .arg("UTF8")
@@ -224,7 +225,18 @@ pub fn pack_installer(args: &[String], root: &Path) -> Result<(), String> {
         .arg(format!("/DVERSION_NUMERIC={}", numeric_version(&version)))
         .arg(format!("/DEXE={}", absolute(&exe)))
         .arg(format!("/DLICENSE={}", absolute(&root.join("LICENSE"))))
-        .arg(format!("/DOUTFILE={}", absolute(&installer)))
+        .arg(format!("/DOUTFILE={}", absolute(&installer)));
+    // The installer wears ReCoF's icon when the artwork folder has one.
+    let icon = root
+        .join("crates")
+        .join("recof-launcher")
+        .join("assets")
+        .join("artwork")
+        .join("icon.ico");
+    if icon.is_file() {
+        command.arg(format!("/DICON={}", absolute(&icon)));
+    }
+    let output = command
         .arg(&script)
         .output()
         .map_err(|error| format!("{}: {error}", makensis.display()))?;

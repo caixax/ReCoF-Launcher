@@ -94,8 +94,10 @@ fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
     match app.wordmark() {
         Some(logo) => {
             let size = logo.size_vec2();
-            let scale = (inner.width() * 0.45 / size.x)
-                .min(inner.height() * 0.55 / size.y)
+            // A wide logo: up to most of the banner's width, never more
+            // than half its height, and never larger than it was drawn.
+            let scale = (inner.width() * 0.62 / size.x)
+                .min(inner.height() * 0.5 / size.y)
                 .min(1.0);
             let shown = size * scale;
             let at = Rect::from_min_size(pos2(left, inner.center().y - shown.y / 2.0), shown);

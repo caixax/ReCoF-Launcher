@@ -40,6 +40,12 @@ BrandingText "${APP_NAME} ${VERSION}"
 !include "FileFunc.nsh"
 
 !define MUI_ABORTWARNING
+; ReCoF's icon on the installer and the uninstaller, when the build
+; passes it (pack-installer does when the artwork folder has it).
+!ifdef ICON
+  !define MUI_ICON "${ICON}"
+  !define MUI_UNICON "${ICON}"
+!endif
 !define MUI_LANGDLL_REGISTRY_ROOT HKCU
 !define MUI_LANGDLL_REGISTRY_KEY "${APP_KEY}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
