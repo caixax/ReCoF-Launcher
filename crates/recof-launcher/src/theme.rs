@@ -1,7 +1,7 @@
 //! The look: a dark skin after the old Steam client.
 //!
-//! Flat, solid colours in the olive greys that client was known for,
-//! taken down to night; square corners; every face and panel edged with
+//! Flat, solid colours in neutral greys, darker than that client ever
+//! was; square corners; every face and panel edged with
 //! one lit and one shaded line, the light from the top left; gold for
 //! what is selected; Tahoma for the text. Nothing here comes from Steam
 //! or from the retail game: the colours are written out below, and
@@ -20,46 +20,46 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
 }
 
 /// The line around the window.
-pub const OUTLINE: Color32 = rgb(0x0d, 0x0f, 0x0b);
+pub const OUTLINE: Color32 = rgb(0x0d, 0x0d, 0x0d);
 
 /// The window: the frame, the title bar and the status bar.
-pub const WINDOW: Color32 = rgb(0x2a, 0x30, 0x26);
+pub const WINDOW: Color32 = rgb(0x2b, 0x2b, 0x2b);
 
 /// The panel a page is drawn on.
-pub const BACKGROUND: Color32 = rgb(0x22, 0x27, 0x1e);
+pub const BACKGROUND: Color32 = rgb(0x23, 0x23, 0x23);
 
 /// Group boxes and the panel under the banner.
-pub const SURFACE: Color32 = rgb(0x1e, 0x22, 0x19);
+pub const SURFACE: Color32 = rgb(0x1e, 0x1e, 0x1e);
 
 /// A button's face.
-pub const SURFACE_RAISED: Color32 = rgb(0x34, 0x3b, 0x2e);
+pub const SURFACE_RAISED: Color32 = rgb(0x36, 0x36, 0x36);
 
 /// The sheet under a row of tabs, and the tab that is open.
-pub const SHEET: Color32 = rgb(0x2a, 0x30, 0x26);
+pub const SHEET: Color32 = rgb(0x2b, 0x2b, 0x2b);
 
 /// Sunken wells: the sidebar, a text field, a list.
-pub const WELL: Color32 = rgb(0x17, 0x1a, 0x13);
+pub const WELL: Color32 = rgb(0x17, 0x17, 0x17);
 
 /// The strip of figures on the main screen.
-pub const INSET: Color32 = rgb(0x1a, 0x1e, 0x16);
+pub const INSET: Color32 = rgb(0x1a, 0x1a, 0x1a);
 
 /// Hairlines and separators.
-pub const BORDER: Color32 = rgb(0x0f, 0x11, 0x0d);
+pub const BORDER: Color32 = rgb(0x0f, 0x0f, 0x0f);
 
 /// The lit edge of a bevel.
-pub const LIGHT: Color32 = rgb(0x5a, 0x63, 0x52);
+pub const LIGHT: Color32 = rgb(0x5c, 0x5c, 0x5c);
 
 /// The shaded edge of a bevel.
-pub const SHADOW: Color32 = rgb(0x0a, 0x0c, 0x08);
+pub const SHADOW: Color32 = rgb(0x0a, 0x0a, 0x0a);
 
 /// Body text.
-pub const TEXT: Color32 = rgb(0xd8, 0xde, 0xd3);
+pub const TEXT: Color32 = rgb(0xdc, 0xdc, 0xdc);
 
 /// Captions, help text, anything secondary.
-pub const TEXT_DIM: Color32 = rgb(0x9a, 0xa3, 0x8f);
+pub const TEXT_DIM: Color32 = rgb(0x9e, 0x9e, 0x9e);
 
 /// The small capitals over a figure.
-pub const LABEL: Color32 = rgb(0xa9, 0xb1, 0x9e);
+pub const LABEL: Color32 = rgb(0xab, 0xab, 0xab);
 
 /// What is selected: the page in the sidebar, the open tab.
 pub const TEXT_SELECTED: Color32 = rgb(0xc4, 0xb5, 0x50);
@@ -99,23 +99,23 @@ pub const BUTTON: Face = Face {
 
 /// A button under the pointer.
 pub const BUTTON_HOVER: Face = Face {
-    fill: rgb(0x3e, 0x46, 0x37),
-    light: rgb(0x6a, 0x74, 0x61),
+    fill: rgb(0x40, 0x40, 0x40),
+    light: rgb(0x6c, 0x6c, 0x6c),
     dark: SHADOW,
 };
 
 /// A button held down, or the page that is open: the bevel turns in.
 pub const BUTTON_DOWN: Face = Face {
-    fill: rgb(0x1c, 0x20, 0x18),
+    fill: rgb(0x1c, 0x1c, 0x1c),
     light: SHADOW,
-    dark: rgb(0x4a, 0x52, 0x43),
+    dark: rgb(0x4a, 0x4a, 0x4a),
 };
 
 /// A button that cannot be pressed.
 pub const BUTTON_OFF: Face = Face {
-    fill: rgb(0x2b, 0x31, 0x27),
-    light: rgb(0x40, 0x47, 0x3a),
-    dark: rgb(0x12, 0x14, 0x0f),
+    fill: rgb(0x2c, 0x2c, 0x2c),
+    light: rgb(0x42, 0x42, 0x42),
+    dark: rgb(0x12, 0x12, 0x12),
 };
 
 /// The play button and the other buttons a screen is built around.
@@ -439,7 +439,7 @@ pub fn tick(ui: &mut Ui, on: &mut bool) -> Response {
 }
 
 fn tick_box(painter: &Painter, rect: Rect, on: bool, hovered: bool, enabled: bool) {
-    let fill = if hovered { rgb(0x24, 0x29, 0x20) } else { WELL };
+    let fill = if hovered { rgb(0x26, 0x26, 0x26) } else { WELL };
     paint(painter, sunken(rect, fill));
     if on {
         let colour = if enabled { TEXT } else { TEXT_DIM };
@@ -492,9 +492,9 @@ pub fn tabbed(
             } else {
                 let tab = Rect::from_min_max(rect.min + vec2(0.0, 3.0), rect.max);
                 let fill = if response.hovered() {
-                    rgb(0x26, 0x2b, 0x21)
+                    rgb(0x28, 0x28, 0x28)
                 } else {
-                    rgb(0x1d, 0x21, 0x19)
+                    rgb(0x1d, 0x1d, 0x1d)
                 };
                 painter.rect_filled(tab, 0.0, fill);
                 painter.extend(edges(
