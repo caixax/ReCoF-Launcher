@@ -289,9 +289,6 @@ fn mix(from: Color32, to: Color32, t: f32) -> Color32 {
 pub const TITLE: &str = "CRY OF FEAR";
 pub const SUBTITLE: &str = "RECOMPILED";
 
-/// The short name, large on the main screen's banner.
-pub const SHORT: &str = "RECOF";
-
 /// Which part of a texture to show so it covers an area without
 /// stretching, keeping its right edge: the banner's picture has its
 /// subject on the right and the title over the left.
@@ -327,12 +324,26 @@ pub fn wordmark(ui: &mut Ui, logo: Option<&TextureHandle>, width: f32) -> f32 {
 /// The built in wordmark: the title in the display font, the subtitle
 /// under it in letter spaced capitals, and a rule between them.
 fn paint_wordmark(ui: &mut Ui, width: f32) -> f32 {
+    let height = wordmark_height(width);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), egui::Sense::hover());
+    wordmark_at(ui.painter(), rect.min, width)
+}
+
+/// How tall the built in wordmark is at a width.
+pub fn wordmark_height(width: f32) -> f32 {
     let title_size = (width * 0.062).clamp(26.0, 46.0);
     let subtitle_size = (title_size * 0.30).clamp(9.0, 14.0);
-    let height = title_size * 1.25 + subtitle_size * 2.6;
+    title_size * 1.25 + subtitle_size * 2.6
+}
 
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), egui::Sense::hover());
-    let painter = ui.painter();
+/// Paints the built in wordmark with its top left at `at`, for a place
+/// that lays itself out, like the main screen's banner. Returns its
+/// height.
+pub fn wordmark_at(painter: &egui::Painter, at: egui::Pos2, width: f32) -> f32 {
+    let title_size = (width * 0.062).clamp(26.0, 46.0);
+    let subtitle_size = (title_size * 0.30).clamp(9.0, 14.0);
+    let height = wordmark_height(width);
+    let rect = Rect::from_min_size(at, Vec2::new(width, height));
 
     // The title, with a shadow that lifts it off a busy hero.
     let baseline = egui::pos2(rect.left(), rect.top());
@@ -358,7 +369,7 @@ fn paint_wordmark(ui: &mut Ui, width: f32) -> f32 {
         .layout_no_wrap(
             subtitle.clone(),
             display_font(subtitle_size),
-            theme::ACCENT_HOVER,
+            theme::TEXT_DIM,
         )
         .rect
         .width();
@@ -369,7 +380,7 @@ fn paint_wordmark(ui: &mut Ui, width: f32) -> f32 {
             Vec2::new(subtitle_width.max(60.0), 2.0),
         ),
         0.0,
-        theme::ACCENT,
+        theme::BLOOD,
     );
 
     painter.text(

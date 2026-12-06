@@ -184,6 +184,8 @@ pub struct App {
     pub artwork_requested: bool,
     /// The grain overlay, generated once at start up.
     pub grain: crate::brand::Grain,
+    /// The sidebar's pictures.
+    pub pictures: crate::pictures::Pictures,
     /// Whether to make a desktop shortcut once the install finishes.
     pub shortcut_on_install: bool,
 
@@ -310,6 +312,7 @@ impl App {
             artwork_credits: None,
             artwork_requested: false,
             grain: crate::brand::Grain::new(&cc.egui_ctx),
+            pictures: crate::pictures::Pictures::load(&cc.egui_ctx),
             shortcut_on_install: false,
             game_checked: std::time::Instant::now(),
             game_running: false,
@@ -896,8 +899,6 @@ impl eframe::App for App {
         }
 
         let ctx = ui.ctx().clone();
-        // The grain setting turns the texture over the metal on and off.
-        theme::set_texture(&ctx, self.settings.look.grain);
         crate::chrome::window(self, ui);
 
         screens::updates::popups(self, &ctx);

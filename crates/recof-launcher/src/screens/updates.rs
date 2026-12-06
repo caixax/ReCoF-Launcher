@@ -152,7 +152,7 @@ pub fn progress(app: &App, ui: &mut egui::Ui) {
         return;
     };
     ui.add_space(8.0);
-    ui.label(egui::RichText::new(&progress.headline).strong());
+    ui.label(egui::RichText::new(&progress.headline).font(theme::bold(13.0)));
     let bar = egui::ProgressBar::new(progress.fraction.unwrap_or(0.0))
         .desired_width(ui.available_width())
         .fill(theme::ACCENT)
@@ -218,7 +218,7 @@ pub fn popups(app: &mut App, ctx: &egui::Context) {
                 ),
             );
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(app.t("update-changelog")).strong());
+            ui.label(egui::RichText::new(app.t("update-changelog")).font(theme::bold(13.0)));
             changelog_body(app, ui, &available.changelog, "launcher-changelog-body");
 
             if busy {
@@ -275,7 +275,7 @@ fn recof_notes_popup(app: &mut App, ctx: &egui::Context) {
             );
         }
         ui.add_space(6.0);
-        ui.label(egui::RichText::new(app.t("update-changelog")).strong());
+        ui.label(egui::RichText::new(app.t("update-changelog")).font(theme::bold(13.0)));
         changelog_body(app, ui, &available.changelog, "recof-notes-body");
 
         ui.add_space(10.0);
@@ -340,7 +340,7 @@ fn restart_popup(app: &mut App, ctx: &egui::Context) {
 /// scrolls so a long changelog does not push the buttons off screen.
 pub fn changelog(app: &App, ui: &mut egui::Ui, body: &str) {
     ui.add_space(6.0);
-    ui.label(egui::RichText::new(app.t("update-changelog")).strong());
+    ui.label(egui::RichText::new(app.t("update-changelog")).font(theme::bold(13.0)));
     changelog_body(app, ui, body, "changelog");
 }
 
@@ -374,7 +374,7 @@ pub fn rollback(app: &mut App, ui: &mut egui::Ui) {
 
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("rollback-title")).strong());
+        ui.label(egui::RichText::new(app.t("rollback-title")).font(theme::bold(13.0)));
         ui.add_space(4.0);
 
         if older.is_empty() {
@@ -413,7 +413,7 @@ pub fn from_file(app: &mut App, ui: &mut egui::Ui) {
 
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("update-from-file")).strong());
+        ui.label(egui::RichText::new(app.t("update-from-file")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("update-from-file-help"));
         ui.add_space(6.0);
 

@@ -74,27 +74,29 @@ pub fn settings(app: &mut App, ui: &mut egui::Ui) {
         .iter()
         .position(|tab| *tab == app.settings_tab)
         .unwrap_or(0);
-    if let Some(index) = theme::tabs(ui, &labels, selected) {
+    let clicked = theme::tabbed(ui, &labels, selected, true, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                match app.settings_tab {
+                    SettingsTab::Look => look_tab(app, ui),
+                    SettingsTab::Language => language_tab(app, ui),
+                    SettingsTab::Updates => updates_tab(app, ui),
+                    SettingsTab::Behaviour => behaviour_tab(app, ui),
+                    SettingsTab::About => about_tab(app, ui),
+                }
+            });
+    });
+    if let Some(index) = clicked {
         app.settings_tab = SettingsTab::ALL[index];
     }
-    ui.add_space(6.0);
-
-    egui::ScrollArea::vertical().show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        match app.settings_tab {
-            SettingsTab::Look => look_tab(app, ui),
-            SettingsTab::Language => language_tab(app, ui),
-            SettingsTab::Updates => updates_tab(app, ui),
-            SettingsTab::Behaviour => behaviour_tab(app, ui),
-            SettingsTab::About => about_tab(app, ui),
-        }
-    });
 }
 
 fn look_tab(app: &mut App, ui: &mut egui::Ui) {
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("look-title")).strong());
+        ui.label(egui::RichText::new(app.t("look-title")).font(theme::bold(13.0)));
         ui.add_space(6.0);
 
         // Labels first: each control borrows the settings mutably.
@@ -132,7 +134,7 @@ fn look_tab(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(10.0);
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("look-artwork-title")).strong());
+        ui.label(egui::RichText::new(app.t("look-artwork-title")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("look-artwork-help"));
         ui.add_space(6.0);
 
@@ -194,7 +196,7 @@ fn look_tab(app: &mut App, ui: &mut egui::Ui) {
 fn credits_card(app: &mut App, ui: &mut egui::Ui) {
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("look-credits-title")).strong());
+        ui.label(egui::RichText::new(app.t("look-credits-title")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("look-credits-help"));
         ui.add_space(6.0);
 
@@ -212,7 +214,7 @@ fn credits_card(app: &mut App, ui: &mut egui::Ui) {
 fn language_tab(app: &mut App, ui: &mut egui::Ui) {
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("settings-language")).strong());
+        ui.label(egui::RichText::new(app.t("settings-language")).font(theme::bold(13.0)));
         ui.add_space(4.0);
 
         let current = app.translator.language();
@@ -242,7 +244,7 @@ fn language_tab(app: &mut App, ui: &mut egui::Ui) {
 fn updates_tab(app: &mut App, ui: &mut egui::Ui) {
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("channel-title")).strong());
+        ui.label(egui::RichText::new(app.t("channel-title")).font(theme::bold(13.0)));
         ui.add_space(4.0);
 
         let mut channel = app.settings.channel;
@@ -271,7 +273,7 @@ fn updates_tab(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(10.0);
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("updates-check-title")).strong());
+        ui.label(egui::RichText::new(app.t("updates-check-title")).font(theme::bold(13.0)));
         ui.add_space(6.0);
 
         // A check on start is not the same as being able to ask for one:
@@ -412,7 +414,7 @@ fn about_tab(app: &mut App, ui: &mut egui::Ui) {
 
         if let Some(credits) = app.artwork_credits.clone() {
             ui.add_space(8.0);
-            ui.label(egui::RichText::new(app.t("look-credits-title")).strong());
+            ui.label(egui::RichText::new(app.t("look-credits-title")).font(theme::bold(13.0)));
             for line in credits.lines().filter(|line| !line.trim().is_empty()) {
                 theme::help(ui, line);
             }
@@ -448,7 +450,7 @@ pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
 
         theme::card(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(app.t("maintain-verify")).strong());
+            ui.label(egui::RichText::new(app.t("maintain-verify")).font(theme::bold(13.0)));
             theme::help(ui, &app.t("maintain-verify-help"));
             ui.add_space(6.0);
 
@@ -525,7 +527,7 @@ pub fn maintenance(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(10.0);
         theme::card(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(app.t("move-title")).strong());
+            ui.label(egui::RichText::new(app.t("move-title")).font(theme::bold(13.0)));
             theme::help(ui, &app.t("move-same-volume"));
             ui.add_space(6.0);
             ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
@@ -791,7 +793,7 @@ fn backups(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
 
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("backup-title")).strong());
+        ui.label(egui::RichText::new(app.t("backup-title")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("backup-what"));
         ui.add_space(6.0);
 
@@ -862,7 +864,7 @@ fn import(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
 
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("import-title")).strong());
+        ui.label(egui::RichText::new(app.t("import-title")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("import-explain"));
         ui.add_space(6.0);
 
@@ -949,7 +951,7 @@ fn import(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
 fn shortcuts(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("maintain-shortcuts")).strong());
+        ui.label(egui::RichText::new(app.t("maintain-shortcuts")).font(theme::bold(13.0)));
         ui.add_space(6.0);
 
         // The shortcut starts the game the same way the play button does.
@@ -975,7 +977,7 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
         });
 
         ui.add_space(10.0);
-        ui.label(egui::RichText::new(app.t("shortcut-steam")).strong());
+        ui.label(egui::RichText::new(app.t("shortcut-steam")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("shortcut-steam-help"));
 
         let steam = app

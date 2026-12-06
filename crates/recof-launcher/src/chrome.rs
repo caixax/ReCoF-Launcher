@@ -1,6 +1,6 @@
 //! The window around the screens.
 //!
-//! The launcher draws its own frame, the way the old dark skins did: a
+//! The launcher draws its own frame, the way the old Steam client did: a
 //! title bar that moves the window and holds the links and the minimise,
 //! maximise and close buttons, edges that resize it, a sidebar with the
 //! pages, the page in a panel sunk into the window, and a status bar
@@ -9,23 +9,24 @@
 
 use egui::viewport::ResizeDirection;
 use egui::{
-    pos2, vec2, Align, CursorIcon, Id, Layout, PointerButton, Rect, Sense, Stroke, Ui, UiBuilder,
-    ViewportCommand,
+    pos2, vec2, Align, Color32, CursorIcon, Id, Layout, PointerButton, Rect, Sense, Stroke,
+    TextureId, Ui, UiBuilder, ViewportCommand,
 };
 
 use recof_core::consts;
 
 use crate::app::{App, Screen};
 use crate::icon::Icon;
+use crate::pictures::{self, Picture};
 use crate::theme;
 
 /// The border the window is resized by.
-const FRAME: f32 = 5.0;
-const TITLE_HEIGHT: f32 = 40.0;
-const STATUS_HEIGHT: f32 = 24.0;
+const FRAME: f32 = 4.0;
+const TITLE_HEIGHT: f32 = 32.0;
+const STATUS_HEIGHT: f32 = 22.0;
 /// Between the panels.
-const GAP: f32 = 8.0;
-const SIDEBAR: f32 = 200.0;
+const GAP: f32 = 6.0;
+const SIDEBAR: f32 = 196.0;
 /// Inside the page's panel.
 const MARGIN: f32 = 14.0;
 
@@ -39,17 +40,8 @@ pub fn window(app: &mut App, ui: &mut Ui) {
     let painter = ui.painter().clone();
     painter.rect_filled(full, 0.0, theme::OUTLINE);
     let sheet = full.shrink(1.0);
-    painter.add(theme::vgradient(
-        sheet,
-        egui::Color32::from_rgb(0x33, 0x34, 0x33),
-        theme::WINDOW,
-    ));
-    painter.extend(theme::skin(&ctx, sheet, 0.65));
-    painter.extend(theme::edges(
-        sheet,
-        egui::Color32::from_rgb(0x4e, 0x4f, 0x4e),
-        egui::Color32::from_rgb(0x12, 0x12, 0x12),
-    ));
+    painter.rect_filled(sheet, 0.0, theme::WINDOW);
+    painter.extend(theme::edges(sheet, theme::LIGHT, theme::SHADOW));
 
     let inside = full.shrink(if maximized { 1.0 } else { FRAME + 1.0 });
     let title = Rect::from_min_max(
@@ -61,8 +53,8 @@ pub fn window(app: &mut App, ui: &mut Ui) {
         inside.max,
     );
     let body = Rect::from_min_max(
-        pos2(inside.left() + GAP, title.bottom() + GAP),
-        pos2(inside.right() - GAP, status.top()),
+        pos2(inside.left() + GAP, title.bottom()),
+        pos2(inside.right() - GAP, status.top() - 2.0),
     );
 
     title_bar(app, ui, title, maximized);
@@ -97,16 +89,13 @@ fn has_sidebar(screen: Screen) -> bool {
 
 /// The page, in a panel sunk into the window.
 fn page(app: &mut App, ui: &mut Ui, rect: Rect) {
-    theme::paint(
-        ui.painter(),
-        theme::sunken(ui.ctx(), rect, theme::BACKGROUND),
-    );
+    theme::paint(ui.painter(), theme::sunken(rect, theme::BACKGROUND));
     let mut child = ui.new_child(
         UiBuilder::new()
             .max_rect(rect.shrink(MARGIN))
             .layout(Layout::top_down(Align::Min)),
     );
-    child.set_clip_rect(rect.shrink(2.0));
+    child.set_clip_rect(rect.shrink(1.0));
     app.draw(&mut child);
 }
 
@@ -129,40 +118,35 @@ fn title_bar(app: &mut App, ui: &mut Ui, rect: Rect, maximized: bool) {
     }
 
     let painter = ui.painter().clone();
-    painter.add(theme::vgradient(
-        rect,
-        theme::TITLE.top,
-        theme::TITLE.bottom,
-    ));
-    painter.extend(theme::skin(&ctx, rect, 0.7));
-    painter.rect_filled(
-        Rect::from_min_max(pos2(rect.left(), rect.bottom() - 1.0), rect.right_bottom()),
-        0.0,
-        theme::SHADOW,
+    let name = app.t("app-name").to_uppercase();
+    let galley = theme::spaced(&painter, &name, theme::bold(12.0), theme::TEXT, 1.0);
+    painter.galley(
+        pos2(
+            rect.left() + 10.0,
+            (rect.center().y - galley.size().y / 2.0).round(),
+        ),
+        galley,
+        theme::TEXT,
     );
 
-    let name = app.t("app-name").to_uppercase();
-    let galley = theme::spaced(&painter, &name, theme::bold(13.0), theme::TEXT, 1.6);
-    let at = pos2(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0);
-    painter.galley_with_override_text_color(at + vec2(1.0, 1.0), galley.clone(), theme::SHADOW);
-    painter.galley_with_override_text_color(at, galley, theme::TEXT);
-
-    let size = vec2(32.0, 26.0);
-    let mut right = rect.right() - 8.0;
+    let size = vec2(22.0, 18.0);
+    let mut right = rect.right() - 6.0;
     for kind in [
         WindowButton::Close,
         WindowButton::Maximize,
         WindowButton::Minimize,
     ] {
-        let button =
-            Rect::from_min_size(pos2(right - size.x, rect.center().y - size.y / 2.0), size);
-        right -= size.x + 4.0;
+        let button = Rect::from_min_size(
+            pos2(right - size.x, (rect.center().y - size.y / 2.0).round()),
+            size,
+        );
+        right -= size.x + 2.0;
         let response = ui.interact(button, Id::unique(("window-button", kind)), Sense::click());
         theme::paint(
             &painter,
-            theme::raised(&ctx, button, theme::face_for(&response, false)),
+            theme::raised(button, theme::face_for(&response, false)),
         );
-        paint_window_glyph(&painter, button, kind, maximized, response.hovered());
+        paint_window_glyph(&painter, button, kind, maximized);
         if response.clicked() {
             match kind {
                 WindowButton::Minimize => ctx.send_viewport_cmd(ViewportCommand::Minimized(true)),
@@ -176,32 +160,28 @@ fn title_bar(app: &mut App, ui: &mut Ui, rect: Rect, maximized: bool) {
 
     // ReCoF's pages, beside the window buttons; each one names itself on
     // hover.
-    right -= 12.0;
+    right -= 10.0;
     let links = [
         (Icon::GitHub, "home-link-github", consts::RECOF_GITHUB_URL),
         (Icon::Globe, "home-link-website", consts::WEBSITE_URL),
         (Icon::Discord, "home-link-discord", consts::DISCORD_URL),
     ];
     for (glyph, key, url) in links.into_iter().rev() {
-        let button =
-            Rect::from_min_size(pos2(right - 30.0, rect.center().y - 13.0), vec2(30.0, 26.0));
-        right -= 32.0;
+        let button = Rect::from_min_size(
+            pos2(right - 24.0, (rect.center().y - 10.0).round()),
+            vec2(24.0, 20.0),
+        );
+        right -= 26.0;
         let response = ui
             .interact(button, Id::unique(("title-link", key)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
             .on_hover_text(app.t(key));
-        if response.hovered() {
-            theme::paint(
-                &painter,
-                theme::raised(&ctx, button, theme::face_for(&response, false)),
-            );
-        }
         let colour = if response.hovered() {
-            theme::TEXT
+            theme::TEXT_SELECTED
         } else {
             theme::TEXT_DIM
         };
-        glyph.paint(&painter, button.shrink2(vec2(8.0, 6.0)), colour);
+        glyph.paint(&painter, button.shrink2(vec2(5.0, 3.0)), colour);
         if response.clicked() {
             if let Err(error) = recof_platform::open_in_shell(url) {
                 log::warn!("{url} could not be opened: {error}");
@@ -210,53 +190,43 @@ fn title_bar(app: &mut App, ui: &mut Ui, rect: Rect, maximized: bool) {
     }
 }
 
-fn paint_window_glyph(
-    painter: &egui::Painter,
-    rect: Rect,
-    kind: WindowButton,
-    maximized: bool,
-    hovered: bool,
-) {
-    let colour = if hovered {
-        egui::Color32::WHITE
-    } else {
-        theme::TEXT
-    };
-    let centre = rect.center();
+/// The glyphs of the window buttons, drawn on whole pixels.
+fn paint_window_glyph(painter: &egui::Painter, rect: Rect, kind: WindowButton, maximized: bool) {
+    let colour = theme::TEXT;
+    let centre = rect.center().round();
     match kind {
         WindowButton::Minimize => {
             painter.rect_filled(
-                Rect::from_center_size(centre + vec2(0.0, 5.0), vec2(11.0, 2.0)),
+                Rect::from_min_size(centre + vec2(-4.0, 3.0), vec2(8.0, 2.0)),
                 0.0,
                 colour,
             );
         }
         WindowButton::Maximize => {
-            let stroke = Stroke::new(1.2, colour);
-            if maximized {
-                let back = Rect::from_center_size(centre + vec2(2.0, -2.0), vec2(9.0, 8.0));
-                let front = Rect::from_center_size(centre + vec2(-1.5, 1.5), vec2(9.0, 8.0));
-                painter.rect_stroke(back, 0.0, stroke, egui::StrokeKind::Middle);
-                painter.rect_filled(front, 0.0, theme::BUTTON.bottom);
-                painter.rect_stroke(front, 0.0, stroke, egui::StrokeKind::Middle);
-            } else {
-                let square = Rect::from_center_size(centre, vec2(12.0, 11.0));
-                painter.rect_stroke(square, 0.0, stroke, egui::StrokeKind::Middle);
+            let box_at = |offset: egui::Vec2| {
+                let square = Rect::from_min_size(centre + offset, vec2(8.0, 7.0));
                 painter.rect_filled(
                     Rect::from_min_size(square.min, vec2(square.width(), 2.0)),
                     0.0,
                     colour,
                 );
+                painter.extend(theme::edges(square, colour, colour));
+            };
+            if maximized {
+                box_at(vec2(-2.0, -5.0));
+                painter.rect_filled(
+                    Rect::from_min_size(centre + vec2(-5.0, -2.0), vec2(8.0, 7.0)),
+                    0.0,
+                    theme::BUTTON.fill,
+                );
+                box_at(vec2(-5.0, -2.0));
+            } else {
+                box_at(vec2(-4.0, -4.0));
             }
         }
         WindowButton::Close => {
-            let colour = if hovered {
-                egui::Color32::from_rgb(0xf0, 0x90, 0x80)
-            } else {
-                egui::Color32::from_rgb(0xc8, 0x85, 0x7a)
-            };
-            let stroke = Stroke::new(1.6, colour);
-            let cross = Rect::from_center_size(centre, vec2(10.0, 10.0));
+            let stroke = Stroke::new(1.5, colour);
+            let cross = Rect::from_center_size(centre, vec2(8.0, 8.0));
             painter.line_segment([cross.left_top(), cross.right_bottom()], stroke);
             painter.line_segment([cross.right_top(), cross.left_bottom()], stroke);
         }
@@ -266,33 +236,24 @@ fn paint_window_glyph(
 /// The pages down the left, with the two that do something rather than
 /// go somewhere at the bottom.
 fn sidebar(app: &mut App, ui: &mut Ui, rect: Rect) {
-    theme::paint(ui.painter(), theme::sunken(ui.ctx(), rect, theme::WELL));
-    let inner = rect.shrink(8.0);
-
-    let bronze = egui::Color32::from_rgb(0xb3, 0x9a, 0x68);
-    let steel = egui::Color32::from_rgb(0xa8, 0xa6, 0xa0);
-    let screen_green = egui::Color32::from_rgb(0x8c, 0xa8, 0x90);
-    let paper = egui::Color32::from_rgb(0xb8, 0xae, 0x94);
+    theme::paint(ui.painter(), theme::sunken(rect, theme::WELL));
+    let inner = rect.shrink(6.0);
 
     let pages = [
-        (Icon::Desktop, screen_green, "nav-home", Screen::Home),
-        (Icon::Sliders, steel, "nav-options", Screen::LaunchOptions),
-        (
-            Icon::Medal,
-            bronze,
-            "nav-achievements",
-            Screen::Achievements,
-        ),
-        (Icon::Wrench, steel, "nav-maintain", Screen::Maintenance),
-        (Icon::Clipboard, paper, "nav-bug", Screen::BugReport),
+        (Picture::Game, "nav-home", Screen::Home),
+        (Picture::Options, "nav-options", Screen::LaunchOptions),
+        (Picture::Trophy, "nav-achievements", Screen::Achievements),
+        (Picture::Tools, "nav-maintain", Screen::Maintenance),
+        (Picture::Report, "nav-bug", Screen::BugReport),
     ];
     let mut top = inner.top();
-    for (glyph, tint, key, screen) in pages {
+    for (picture, key, screen) in pages {
         let label = app.t(key);
         let height = nav_height(ui, &label, inner.width());
         let button = Rect::from_min_size(pos2(inner.left(), top), vec2(inner.width(), height));
-        top += height + 6.0;
-        if nav_button(ui, button, glyph, tint, &label, app.screen == screen).clicked() {
+        top += height + 4.0;
+        let texture = app.pictures.id(picture);
+        if nav_button(ui, button, texture, &label, app.screen == screen).clicked() {
             app.screen = screen;
             // The page shows what the files hold now, not what they held
             // when the launcher started.
@@ -309,17 +270,9 @@ fn sidebar(app: &mut App, ui: &mut Ui, rect: Rect) {
         pos2(inner.left(), bottom - height),
         pos2(inner.right(), bottom),
     );
-    bottom -= height + 6.0;
-    if nav_button(
-        ui,
-        button,
-        Icon::Gear,
-        steel,
-        &label,
-        app.screen == Screen::Settings,
-    )
-    .clicked()
-    {
+    bottom -= height + 4.0;
+    let texture = app.pictures.id(Picture::Settings);
+    if nav_button(ui, button, texture, &label, app.screen == Screen::Settings).clicked() {
         app.screen = Screen::Settings;
     }
 
@@ -329,7 +282,8 @@ fn sidebar(app: &mut App, ui: &mut Ui, rect: Rect) {
         pos2(inner.left(), bottom - height),
         pos2(inner.right(), bottom),
     );
-    if nav_button(ui, button, Icon::Folder, bronze, &label, false).clicked() {
+    let texture = app.pictures.id(Picture::Folder);
+    if nav_button(ui, button, texture, &label, false).clicked() {
         if let Some(root) = app.settings.install_path.clone() {
             if let Err(error) = recof_platform::open_in_shell(&root.display().to_string()) {
                 log::warn!("the install folder could not be opened: {error}");
@@ -342,7 +296,7 @@ fn sidebar(app: &mut App, ui: &mut Ui, rect: Rect) {
 const NAV_TEXT: f32 = 50.0;
 
 fn nav_font() -> egui::FontId {
-    theme::regular(14.5)
+    theme::regular(13.5)
 }
 
 /// A label that does not fit goes onto a second line, and the button
@@ -352,28 +306,26 @@ fn nav_height(ui: &Ui, label: &str, width: f32) -> f32 {
         label.to_owned(),
         nav_font(),
         theme::TEXT,
-        width - NAV_TEXT - 10.0,
+        width - NAV_TEXT - 8.0,
     );
-    (galley.size().y + 20.0).max(44.0)
+    (galley.size().y + 16.0).max(42.0).round()
 }
 
 fn nav_button(
     ui: &mut Ui,
     rect: Rect,
-    glyph: Icon,
-    tint: egui::Color32,
+    picture: Option<TextureId>,
     label: &str,
     selected: bool,
 ) -> egui::Response {
     let response = ui.interact(rect, Id::unique(("nav", label)), Sense::click());
-    let ctx = ui.ctx().clone();
     let painter = ui.painter();
     let face = if selected {
         &theme::BUTTON_DOWN
     } else {
         theme::face_for(&response, false)
     };
-    theme::paint(painter, theme::raised(&ctx, rect, face));
+    theme::paint(painter, theme::raised(rect, face));
 
     let pressed = selected || response.is_pointer_button_down_on();
     let nudge = if pressed {
@@ -382,21 +334,18 @@ fn nav_button(
         vec2(0.0, 0.0)
     };
 
-    let icon = Rect::from_center_size(
-        pos2(rect.left() + 26.0, rect.center().y) + nudge,
-        vec2(22.0, 22.0),
-    );
-    glyph.paint(
-        painter,
-        icon.translate(vec2(1.0, 1.0)),
-        egui::Color32::from_black_alpha(200),
+    // The pictures are 32 pixels; drawn at 32 points on whole pixels they
+    // stay sharp at the usual scale.
+    let icon = Rect::from_min_size(
+        pos2(rect.left() + 9.0, (rect.center().y - 16.0).round()) + nudge,
+        vec2(32.0, 32.0),
     );
     let tint = if selected || response.hovered() {
-        tint
+        Color32::WHITE
     } else {
-        tint.gamma_multiply(0.85)
+        Color32::from_gray(215)
     };
-    glyph.paint(painter, icon, tint);
+    pictures::paint(painter, picture, icon, tint);
 
     let colour = if selected {
         theme::TEXT_SELECTED
@@ -407,45 +356,68 @@ fn nav_button(
         label.to_owned(),
         nav_font(),
         colour,
-        rect.width() - NAV_TEXT - 10.0,
+        rect.width() - NAV_TEXT - 8.0,
     );
     let at = pos2(
         rect.left() + NAV_TEXT,
-        rect.center().y - galley.size().y / 2.0,
+        (rect.center().y - galley.size().y / 2.0).round(),
     ) + nudge;
-    painter.galley_with_override_text_color(at + vec2(1.0, 1.0), galley.clone(), theme::SHADOW);
     painter.galley(at, galley, colour);
     response
 }
 
 /// The last message on the left, with a cross to clear it, and the
-/// launcher's version on the right.
+/// launcher's version on the right, under a groove.
 fn status_bar(app: &mut App, ui: &mut Ui, rect: Rect) {
     let painter = ui.painter().clone();
+    painter.rect_filled(
+        Rect::from_min_size(
+            rect.min + vec2(GAP, 0.0),
+            vec2(rect.width() - GAP * 2.0, 1.0),
+        ),
+        0.0,
+        theme::SHADOW,
+    );
+    painter.rect_filled(
+        Rect::from_min_size(
+            rect.min + vec2(GAP, 1.0),
+            vec2(rect.width() - GAP * 2.0, 1.0),
+        ),
+        0.0,
+        theme::LIGHT.gamma_multiply(0.6),
+    );
+
+    let line = Rect::from_min_max(rect.min + vec2(0.0, 2.0), rect.max);
     let version = format!("{} {}", app.t("app-name"), consts::LAUNCHER_VERSION);
-    let version = painter.layout_no_wrap(version, theme::regular(12.0), theme::TEXT_DIM);
+    let version = painter.layout_no_wrap(version, theme::regular(11.5), theme::TEXT_DIM);
     painter.galley(
         pos2(
-            rect.right() - 12.0 - version.size().x,
-            rect.center().y - version.size().y / 2.0,
+            line.right() - 10.0 - version.size().x,
+            (line.center().y - version.size().y / 2.0).round(),
         ),
         version.clone(),
         theme::TEXT_DIM,
     );
-    let room = rect.width() - version.size().x - 70.0;
+    let room = line.width() - version.size().x - 60.0;
 
     let Some(notice) = app.notice.clone() else {
-        let line = idle_line(app);
-        let galley = theme::one_line(&painter, &line, theme::regular(12.0), theme::TEXT_DIM, room);
+        let text = idle_line(app);
+        let galley = theme::one_line(&painter, &text, theme::regular(11.5), theme::TEXT_DIM, room);
         painter.galley(
-            pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0),
+            pos2(
+                line.left() + 10.0,
+                (line.center().y - galley.size().y / 2.0).round(),
+            ),
             galley,
             theme::TEXT_DIM,
         );
         return;
     };
 
-    let close = Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), vec2(16.0, 16.0));
+    let close = Rect::from_center_size(
+        pos2(line.left() + 16.0, line.center().y).round(),
+        vec2(14.0, 14.0),
+    );
     let response = ui
         .interact(close, Id::unique("status-close"), Sense::click())
         .on_hover_text(app.t("button-close"));
@@ -454,7 +426,7 @@ fn status_bar(app: &mut App, ui: &mut Ui, rect: Rect) {
     } else {
         theme::TEXT_DIM
     };
-    let cross = close.shrink(4.5);
+    let cross = close.shrink(3.5);
     let stroke = Stroke::new(1.4, colour);
     painter.line_segment([cross.left_top(), cross.right_bottom()], stroke);
     painter.line_segment([cross.right_top(), cross.left_bottom()], stroke);
@@ -463,9 +435,12 @@ fn status_bar(app: &mut App, ui: &mut Ui, rect: Rect) {
     }
 
     let colour = theme::status_color(notice.level);
-    let galley = theme::one_line(&painter, &notice.text, theme::regular(12.5), colour, room);
+    let galley = theme::one_line(&painter, &notice.text, theme::regular(12.0), colour, room);
     let text = Rect::from_min_size(
-        pos2(close.right() + 8.0, rect.center().y - galley.size().y / 2.0),
+        pos2(
+            close.right() + 6.0,
+            (line.center().y - galley.size().y / 2.0).round(),
+        ),
         galley.size(),
     );
     painter.galley(text.min, galley, colour);
@@ -541,13 +516,6 @@ fn resize_edges(ui: &mut Ui, full: Rect) {
         ),
     ];
     for (index, (direction, zone, cursor)) in zones.into_iter().enumerate() {
-        // The corners reach into the window a little, but not over the
-        // title bar's buttons or the page.
-        let zone = if index >= 4 {
-            zone.intersect(full)
-        } else {
-            zone
-        };
         let response = ui.interact(zone, Id::unique(("resize", index)), Sense::drag());
         if response.hovered() || response.dragged() {
             ui.ctx().set_cursor_icon(cursor);

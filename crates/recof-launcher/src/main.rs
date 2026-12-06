@@ -10,6 +10,7 @@ mod chrome;
 mod i18n;
 mod icon;
 mod markdown;
+mod pictures;
 mod screens;
 mod theme;
 mod worker;

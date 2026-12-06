@@ -18,12 +18,6 @@ pub const BRANDS: &str = "fa-brands";
 /// The icons the launcher uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Icon {
-    /// sliders. The options the game is started with.
-    Sliders,
-    /// gear. The launcher's own settings.
-    Gear,
-    /// folder-open. Opening the install on disk.
-    Folder,
     /// github (brands). ReCoF's repository.
     GitHub,
     /// globe. ReCoF's website.
@@ -55,23 +49,12 @@ pub enum Icon {
     Stopwatch,
     /// eye. An achievements category.
     Eye,
-    /// desktop. The main screen, in the sidebar.
-    Desktop,
-    /// wrench. Maintenance, in the sidebar.
-    Wrench,
-    /// clipboard. Reporting a problem, in the sidebar.
-    Clipboard,
-    /// medal. The achievements, in the sidebar.
-    Medal,
 }
 
 impl Icon {
     /// The icon's character and the family it is in.
     pub fn glyph(self) -> (char, &'static str) {
         match self {
-            Icon::Sliders => ('\u{f1de}', SOLID),
-            Icon::Gear => ('\u{f013}', SOLID),
-            Icon::Folder => ('\u{f07c}', SOLID),
             Icon::GitHub => ('\u{f09b}', BRANDS),
             Icon::Globe => ('\u{f0ac}', SOLID),
             Icon::Discord => ('\u{f392}', BRANDS),
@@ -87,10 +70,6 @@ impl Icon {
             Icon::Users => ('\u{f0c0}', SOLID),
             Icon::Stopwatch => ('\u{f2f2}', SOLID),
             Icon::Eye => ('\u{f06e}', SOLID),
-            Icon::Desktop => ('\u{f390}', SOLID),
-            Icon::Wrench => ('\u{f0ad}', SOLID),
-            Icon::Clipboard => ('\u{f328}', SOLID),
-            Icon::Medal => ('\u{f5a2}', SOLID),
         }
     }
 
@@ -145,9 +124,6 @@ mod tests {
 
     /// Every icon, so a new one cannot be added without being checked.
     const ALL: &[Icon] = &[
-        Icon::Sliders,
-        Icon::Gear,
-        Icon::Folder,
         Icon::GitHub,
         Icon::Globe,
         Icon::Discord,
@@ -163,10 +139,6 @@ mod tests {
         Icon::Users,
         Icon::Stopwatch,
         Icon::Eye,
-        Icon::Desktop,
-        Icon::Wrench,
-        Icon::Clipboard,
-        Icon::Medal,
     ];
 
     #[test]

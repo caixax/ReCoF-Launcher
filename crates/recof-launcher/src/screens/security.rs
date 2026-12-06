@@ -197,7 +197,7 @@ pub fn settings_card(app: &mut App, ui: &mut egui::Ui) {
 
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("defender-title")).strong());
+        ui.label(egui::RichText::new(app.t("defender-title")).font(theme::bold(13.0)));
         theme::help(ui, &app.t("defender-settings-help"));
         ui.add_space(6.0);
 

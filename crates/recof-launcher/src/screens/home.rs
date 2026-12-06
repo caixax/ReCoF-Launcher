@@ -1,10 +1,10 @@
 //! The screen the launcher opens on once something is installed, and
 //! the launch options.
 //!
-//! The main screen is a banner, the title over the picture, and under it
-//! the panel the launcher is opened for: the play button, the menu with
-//! the other ways to start, where things stand, and the figures (what is
-//! installed, when it was last played, for how long, and the
+//! The main screen is a banner, the wordmark over the picture, and under
+//! it the group the launcher is opened for: the play button, the menu
+//! with the other ways to start, where things stand, and the figures
+//! (what is installed, when it was last played, for how long, and the
 //! achievements). The pages are in the sidebar (chrome.rs).
 
 use egui::{pos2, vec2, Align, Color32, Layout, Rect, Sense, UiBuilder};
@@ -15,22 +15,22 @@ use recof_platform::DisplayMode;
 use crate::app::{App, Confirm, ConfirmAction, Notice, Screen};
 use crate::theme;
 
-/// The panel under the banner: its margins, the row of buttons, the gap
+/// The group under the banner: its margins, the row of buttons, the gap
 /// and the figures.
-const PANEL: f32 = 16.0 + 50.0 + 14.0 + 62.0 + 16.0;
+const PANEL: f32 = 14.0 + 40.0 + 12.0 + 54.0 + 14.0;
 
-/// Between the banner and the panel.
-const GAP: f32 = 10.0;
+/// Between the banner and the group.
+const GAP: f32 = 8.0;
 
 pub fn home(app: &mut App, ui: &mut egui::Ui) {
     let full = ui.available_rect_before_wrap();
-    let banner_height = (full.height() - PANEL - GAP).max(120.0);
+    let banner_height = (full.height() - PANEL - GAP).max(120.0).round();
     let banner = Rect::from_min_size(full.min, vec2(full.width(), banner_height));
     let panel = Rect::from_min_max(pos2(full.left(), banner.bottom() + GAP), full.max);
     ui.advance_cursor_after_rect(full);
 
     paint_banner(app, ui, banner);
-    // Nothing installed yet is a different panel: there is no version to
+    // Nothing installed yet is a different group: there is no version to
     // show, nothing has been played, and the only useful thing to offer
     // is the way in.
     if app.installed.is_none() {
@@ -41,15 +41,15 @@ pub fn home(app: &mut App, ui: &mut egui::Ui) {
 }
 
 fn nothing_installed(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
-    theme::paint(ui.painter(), theme::raised(ui.ctx(), rect, &theme::PANEL));
+    theme::paint(ui.painter(), theme::etched(rect, theme::SURFACE));
     let mut row = ui.new_child(
         UiBuilder::new()
-            .max_rect(rect.shrink(16.0))
+            .max_rect(rect.shrink(14.0))
             .layout(Layout::left_to_right(Align::Center)),
     );
     row.label(
         egui::RichText::new(app.t("home-no-install"))
-            .size(15.0)
+            .size(14.0)
             .color(theme::WARN),
     );
     row.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -59,11 +59,12 @@ fn nothing_installed(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     });
 }
 
-/// The picture, darkened where the title sits, and the title.
+/// The picture in a sunken frame, shaded where the wordmark sits, and the
+/// wordmark.
 fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, Color32::BLACK);
-    let inner = rect.shrink(2.0);
+    let inner = rect.shrink(1.0);
 
     match app.hero() {
         Some(hero) => {
@@ -80,25 +81,16 @@ fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
     painter.add(theme::hgradient(
         Rect::from_min_max(
             inner.min,
-            pos2(inner.left() + inner.width() * 0.62, inner.bottom()),
+            pos2(inner.left() + inner.width() * 0.6, inner.bottom()),
         ),
-        Color32::from_black_alpha(215),
+        Color32::from_black_alpha(220),
         Color32::TRANSPARENT,
-    ));
-    painter.add(theme::vgradient(
-        Rect::from_min_size(inner.min, vec2(inner.width(), 40.0)),
-        Color32::from_black_alpha(120),
-        Color32::TRANSPARENT,
-    ));
-    painter.add(theme::vgradient(
-        Rect::from_min_max(pos2(inner.left(), inner.bottom() - 50.0), inner.max),
-        Color32::TRANSPARENT,
-        Color32::from_black_alpha(150),
     ));
     if let Some(grain) = app.grain() {
-        grain.paint(ui, inner, 1.0);
+        grain.paint(ui, inner, 0.6);
     }
 
+    let left = inner.left() + (inner.width() * 0.05).clamp(20.0, 48.0);
     match app.wordmark() {
         Some(logo) => {
             let size = logo.size_vec2();
@@ -106,7 +98,6 @@ fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
                 .min(inner.height() * 0.55 / size.y)
                 .min(1.0);
             let shown = size * scale;
-            let left = inner.left() + (inner.width() * 0.05).clamp(24.0, 60.0);
             let at = Rect::from_min_size(pos2(left, inner.center().y - shown.y / 2.0), shown);
             painter.image(
                 logo.id(),
@@ -115,68 +106,31 @@ fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
                 Color32::WHITE,
             );
         }
-        None => banner_title(&painter, inner),
+        None => {
+            let width = inner.width() * 0.8;
+            let height = crate::brand::wordmark_height(width);
+            crate::brand::wordmark_at(
+                &painter,
+                pos2(left, (inner.center().y - height / 2.0).round()),
+                width,
+            );
+        }
     }
 
-    painter.extend(theme::edges(
-        rect,
-        theme::SHADOW,
-        Color32::from_rgb(0x44, 0x45, 0x44),
-    ));
+    painter.extend(theme::edges(rect, theme::SHADOW, theme::LIGHT));
 }
 
-/// The short name, large, streaked to the left and lit from behind, and
-/// what it stands for under it.
-fn banner_title(painter: &egui::Painter, area: Rect) {
-    let size = (area.height() * 0.34).clamp(44.0, 96.0);
-    let galley = painter.layout_no_wrap(
-        crate::brand::SHORT.to_owned(),
-        theme::regular(size),
-        theme::TEXT,
-    );
-    let line = format!("{} {}", crate::brand::TITLE, crate::brand::SUBTITLE);
-    let subtitle = theme::spaced(
-        painter,
-        &line,
-        theme::bold((size * 0.16).clamp(11.0, 15.0)),
-        Color32::from_rgb(0xc9, 0xc5, 0xbd),
-        2.4,
-    );
-
-    let block = galley.size().y + 4.0 + subtitle.size().y;
-    let left = area.left() + (area.width() * 0.05).clamp(24.0, 60.0);
-    let at = pos2(left, area.center().y - block / 2.0);
-
-    for step in 1..=14 {
-        let fade = 1.0 - step as f32 / 15.0;
-        painter.galley_with_override_text_color(
-            at - vec2(step as f32 * size * 0.07, 0.0),
-            galley.clone(),
-            Color32::from_white_alpha((fade * fade * 14.0) as u8),
-        );
-    }
-    theme::lit_text(painter, at, galley.clone());
-
-    let under = pos2(left + size * 0.04, at.y + galley.size().y + 4.0);
-    painter.galley_with_override_text_color(
-        under + vec2(1.0, 1.0),
-        subtitle.clone(),
-        theme::SHADOW,
-    );
-    painter.galley(under, subtitle, Color32::from_rgb(0xc9, 0xc5, 0xbd));
-}
-
-/// The play button, the menu beside it, where things stand, and the
-/// figures under them.
+/// The group under the banner: the play button, the menu beside it,
+/// where things stand, and the figures under them.
 fn actions_panel(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
-    theme::paint(ui.painter(), theme::raised(ui.ctx(), rect, &theme::PANEL));
-    let inner = rect.shrink(16.0);
-    let row = Rect::from_min_size(inner.min, vec2(inner.width(), 50.0));
+    theme::paint(ui.painter(), theme::etched(rect, theme::SURFACE));
+    let inner = rect.shrink(14.0);
+    let row = Rect::from_min_size(inner.min, vec2(inner.width(), 40.0));
     let figures = Rect::from_min_max(
-        pos2(inner.left(), row.bottom() + 14.0),
+        pos2(inner.left(), row.bottom() + 12.0),
         pos2(
             inner.right(),
-            (row.bottom() + 14.0 + 62.0).min(inner.bottom()),
+            (row.bottom() + 12.0 + 54.0).min(inner.bottom()),
         ),
     );
 
@@ -187,15 +141,6 @@ fn actions_panel(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     );
     buttons(app, &mut row_ui);
     stats(app, ui, figures);
-}
-
-/// The light in the play button: green when it will start the game,
-/// amber when it will update it first, dark when it cannot be pressed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Light {
-    Ready,
-    Update,
-    Off,
 }
 
 /// The row: the play button, the menu, and where things stand.
@@ -210,19 +155,15 @@ fn buttons(app: &mut App, ui: &mut egui::Ui) {
 
     let install_root = app.settings.install_path.clone();
     let enabled = install_root.is_some() && !app.worker.is_busy();
-    let (label, light) = match &update {
-        Some(available) => (
-            app.t_args(
-                "home-update-to",
-                &[("version", available.version.to_string())],
-            ),
-            Light::Update,
+    let label = match &update {
+        Some(available) => app.t_args(
+            "home-update-to",
+            &[("version", available.version.to_string())],
         ),
-        None => (app.t("home-play"), Light::Ready),
+        None => app.t("home-play"),
     };
-    let light = if enabled { light } else { Light::Off };
 
-    if play_button(ui, &label, light, enabled).clicked() {
+    if play_button(ui, &label, enabled).clicked() {
         match &update {
             Some(available) => crate::screens::updates::start_recof_update(app, available),
             None => {
@@ -233,7 +174,7 @@ fn buttons(app: &mut App, ui: &mut egui::Ui) {
             }
         }
     }
-    ui.add_space(12.0);
+    ui.add_space(6.0);
     more_menu(app, ui, update.is_some());
 
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -241,28 +182,32 @@ fn buttons(app: &mut App, ui: &mut egui::Ui) {
     });
 }
 
-/// The box at the right of the row: the progress of what is running, a
-/// ReCoF update, the game running, or ready to play.
+/// The right of the row: the progress of what is running, a ReCoF
+/// update, the game running, or ready to play.
 fn where_things_stand(app: &mut App, ui: &mut egui::Ui) {
     if app.progress.is_some() {
-        let width = ui.available_width().min(380.0);
-        ui.allocate_ui_with_layout(vec2(width, 50.0), Layout::top_down(Align::Min), |ui| {
+        let width = ui.available_width().min(360.0);
+        ui.allocate_ui_with_layout(vec2(width, 40.0), Layout::top_down(Align::Min), |ui| {
             crate::screens::updates::progress_compact(app, ui)
         });
         return;
     }
 
     if app.game_running {
-        status_box(ui, theme::GOOD, &app.t("home-running"));
+        status_line(ui, theme::GOOD, &app.t("home-running"));
         return;
     }
 
     if let Some((available, needs_newer)) = crate::screens::updates::recof_update(app) {
+        if theme::button(ui, app.t("update-changelog")).clicked() {
+            app.recof_notes_popup = true;
+        }
+        ui.add_space(4.0);
         let line = app.t_args(
             "home-update-available",
             &[("version", available.version.to_string())],
         );
-        let shown = status_box(ui, theme::WARN, &line);
+        let shown = status_line(ui, theme::WARN, &line);
         if needs_newer {
             let needed = app
                 .installed
@@ -271,49 +216,52 @@ fn where_things_stand(app: &mut App, ui: &mut egui::Ui) {
                 .unwrap_or_default();
             shown.on_hover_text(app.t_args("update-launcher-first", &[("needed", needed)]));
         }
-        ui.add_space(6.0);
-        if theme::button(ui, app.t("update-changelog")).clicked() {
-            app.recof_notes_popup = true;
-        }
         return;
     }
 
-    status_box(ui, theme::GOOD, &app.t("home-ready"));
+    status_line(ui, theme::GOOD, &app.t("home-ready"));
 }
 
-/// A sunken box with a light and a line of text.
-fn status_box(ui: &mut egui::Ui, light: Color32, text: &str) -> egui::Response {
-    let room = (ui.available_width() - 40.0).clamp(60.0, 360.0);
-    let galley = theme::one_line(ui.painter(), text, theme::regular(13.5), theme::TEXT, room);
-    let size = vec2(galley.size().x + 40.0, 34.0);
+/// A small square in the colour of the state, and a line of text.
+fn status_line(ui: &mut egui::Ui, colour: Color32, text: &str) -> egui::Response {
+    let room = (ui.available_width() - 20.0).clamp(60.0, 360.0);
+    let galley = theme::one_line(ui.painter(), text, theme::regular(13.0), theme::TEXT, room);
+    let size = vec2(galley.size().x + 18.0, galley.size().y.max(14.0));
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
     let painter = ui.painter();
-    theme::paint(painter, theme::sunken(ui.ctx(), rect, theme::WELL));
-    let dot = pos2(rect.left() + 17.0, rect.center().y);
-    painter.circle_filled(dot, 6.0, light.gamma_multiply(0.18));
-    painter.circle_filled(dot, 3.5, light);
+    let square = Rect::from_min_size(
+        pos2(rect.left(), (rect.center().y - 4.0).round()),
+        vec2(8.0, 8.0),
+    );
+    painter.rect_filled(square, 0.0, colour);
+    painter.extend(theme::edges(
+        square,
+        colour.gamma_multiply(1.3),
+        theme::SHADOW,
+    ));
     painter.galley(
-        pos2(rect.left() + 29.0, rect.center().y - galley.size().y / 2.0),
+        pos2(rect.left() + 16.0, rect.center().y - galley.size().y / 2.0),
         galley,
         theme::TEXT,
     );
     response
 }
 
-/// The button the screen is built around, with its light.
-fn play_button(ui: &mut egui::Ui, label: &str, light: Light, enabled: bool) -> egui::Response {
-    const HEIGHT: f32 = 50.0;
-    /// Room for the light on the left and the padding on both sides.
-    const AROUND: f32 = 90.0;
+/// The button the screen is built around: solid red, a play mark and the
+/// label in capitals.
+fn play_button(ui: &mut egui::Ui, label: &str, enabled: bool) -> egui::Response {
+    const HEIGHT: f32 = 40.0;
+    /// Room for the mark and the padding on both sides.
+    const AROUND: f32 = 66.0;
     /// Never narrower than this, so a short label still reads as the
     /// main button rather than as one more small one.
-    const NARROWEST: f32 = 190.0;
+    const NARROWEST: f32 = 170.0;
 
     let text = label.to_uppercase();
     // Measured rather than assumed: the label is a different length in
     // every language.
-    let galley = theme::spaced(ui.painter(), &text, theme::bold(15.0), theme::TEXT, 1.2);
-    let width = (galley.size().x + AROUND).max(NARROWEST);
+    let galley = theme::spaced(ui.painter(), &text, theme::bold(14.0), theme::TEXT, 1.0);
+    let width = (galley.size().x + AROUND).max(NARROWEST).round();
     let size = vec2(width.min(ui.available_width().max(NARROWEST)), HEIGHT);
     let sense = if enabled {
         Sense::click()
@@ -328,91 +276,40 @@ fn play_button(ui: &mut egui::Ui, label: &str, light: Light, enabled: bool) -> e
     } else {
         &theme::BUTTON_OFF
     };
-    theme::paint(painter, theme::raised(ui.ctx(), rect, face));
+    theme::paint(painter, theme::raised(rect, face));
 
     let nudge = if enabled && response.is_pointer_button_down_on() {
         vec2(1.0, 1.0)
     } else {
         vec2(0.0, 0.0)
     };
-    paint_light(
-        painter,
-        pos2(rect.left() + 30.0, rect.center().y) + nudge,
-        light,
-    );
-
     let colour = if enabled {
         theme::TEXT
     } else {
         theme::TEXT_DIM
     };
-    let at = pos2(rect.left() + 54.0, rect.center().y - galley.size().y / 2.0) + nudge;
-    painter.galley_with_override_text_color(at + vec2(1.0, 1.0), galley.clone(), theme::SHADOW);
+    let mark = pos2(rect.left() + 20.0, rect.center().y.round()) + nudge;
+    painter.add(egui::Shape::convex_polygon(
+        vec![
+            mark + vec2(0.0, -6.0),
+            mark + vec2(10.0, 0.0),
+            mark + vec2(0.0, 6.0),
+        ],
+        colour,
+        egui::Stroke::NONE,
+    ));
+    let at = pos2(
+        rect.left() + 40.0,
+        (rect.center().y - galley.size().y / 2.0).round(),
+    ) + nudge;
     painter.galley_with_override_text_color(at, galley, colour);
     response
-}
-
-/// A round glass light in a metal ring.
-fn paint_light(painter: &egui::Painter, centre: egui::Pos2, light: Light) {
-    let (dark, mid, shine) = match light {
-        Light::Ready => (
-            Color32::from_rgb(0x07, 0x24, 0x10),
-            Color32::from_rgb(0x1f, 0x7a, 0x3e),
-            Color32::from_rgb(0xc4, 0xfc, 0xe0),
-        ),
-        Light::Update => (
-            Color32::from_rgb(0x30, 0x20, 0x04),
-            Color32::from_rgb(0xa8, 0x76, 0x14),
-            Color32::from_rgb(0xff, 0xe8, 0xb0),
-        ),
-        Light::Off => (
-            Color32::from_rgb(0x12, 0x12, 0x12),
-            Color32::from_rgb(0x3a, 0x3a, 0x3a),
-            Color32::from_rgb(0x8a, 0x8a, 0x8a),
-        ),
-    };
-    painter.circle_filled(centre, 12.0, theme::OUTLINE);
-    painter.circle_filled(centre, 11.0, Color32::from_rgb(0x69, 0x69, 0x62));
-    painter.circle_filled(
-        centre + vec2(0.6, 0.6),
-        10.2,
-        Color32::from_rgb(0x2a, 0x2a, 0x28),
-    );
-    painter.circle_filled(centre, 9.0, dark);
-    // The glass: rings from dark at the rim to bright towards the top
-    // left, where the light catches it.
-    const RINGS: usize = 8;
-    for ring in 0..RINGS {
-        let t = ring as f32 / (RINGS - 1) as f32;
-        let radius = 8.2 - t * 5.2;
-        let shift = -t * 2.2;
-        painter.circle_filled(
-            centre + vec2(shift, shift),
-            radius,
-            mix(dark, mid, 0.35 + t * 0.65),
-        );
-    }
-    if light == Light::Ready || light == Light::Update {
-        painter.circle_filled(centre, 14.0, mid.gamma_multiply(0.06));
-    }
-    painter.circle_filled(centre + vec2(-3.2, -3.4), 2.1, shine);
-    painter.circle_filled(centre + vec2(3.0, 3.6), 1.4, mid.gamma_multiply(0.7));
-}
-
-fn mix(from: Color32, to: Color32, t: f32) -> Color32 {
-    let t = t.clamp(0.0, 1.0);
-    let channel = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t) as u8;
-    Color32::from_rgb(
-        channel(from.r(), to.r()),
-        channel(from.g(), to.g()),
-        channel(from.b(), to.b()),
-    )
 }
 
 /// The figures under the buttons, in columns with a groove between.
 fn stats(app: &App, ui: &egui::Ui, rect: Rect) {
     let painter = ui.painter().clone();
-    theme::paint(&painter, theme::sunken(ui.ctx(), rect, theme::INSET));
+    theme::paint(&painter, theme::sunken(rect, theme::INSET));
 
     let mut figures = vec![
         (app.t("home-stat-version"), version_text(app)),
@@ -430,7 +327,7 @@ fn stats(app: &App, ui: &egui::Ui, rect: Rect) {
 
     let width = rect.width() / figures.len() as f32;
     for (index, (label, value)) in figures.iter().enumerate() {
-        let left = rect.left() + width * index as f32;
+        let left = (rect.left() + width * index as f32).round();
         if index > 0 {
             painter.rect_filled(
                 Rect::from_min_max(
@@ -446,21 +343,21 @@ fn stats(app: &App, ui: &egui::Ui, rect: Rect) {
                     pos2(left + 2.0, rect.bottom() - 8.0),
                 ),
                 0.0,
-                Color32::from_rgb(0x37, 0x39, 0x35),
+                theme::LIGHT.gamma_multiply(0.5),
             );
         }
-        let room = width - 26.0;
+        let room = width - 24.0;
         let caption = theme::spaced_cut(
             &painter,
             &label.to_uppercase(),
-            theme::bold(11.0),
+            theme::bold(10.5),
             theme::LABEL,
-            1.2,
+            0.8,
             room,
         );
-        painter.galley(pos2(left + 14.0, rect.top() + 12.0), caption, theme::LABEL);
-        let figure = theme::one_line(&painter, value, theme::regular(15.5), theme::TEXT, room);
-        painter.galley(pos2(left + 14.0, rect.top() + 31.0), figure, theme::TEXT);
+        painter.galley(pos2(left + 12.0, rect.top() + 10.0), caption, theme::LABEL);
+        let figure = theme::one_line(&painter, value, theme::regular(14.5), theme::TEXT, room);
+        painter.galley(pos2(left + 12.0, rect.top() + 27.0), figure, theme::TEXT);
     }
 }
 
@@ -496,9 +393,9 @@ fn playtime_text(app: &App) -> String {
 fn version_text(app: &App) -> String {
     match app.installed.as_ref() {
         Some(state) => format!(
-            "{} \u{b7} {}",
+            "{} ({})",
             state.version,
-            app.t(channel_key(state.channel))
+            app.t(channel_key(state.channel)).to_lowercase()
         ),
         None => String::new(),
     }
@@ -593,32 +490,34 @@ fn more_menu(app: &mut App, ui: &mut egui::Ui, offering_update: bool) {
     }
 }
 
-/// The bevelled button that opens the menu, with its arrow.
+/// The button that opens the menu, with its arrow.
 fn menu_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
     let galley = ui
         .painter()
-        .layout_no_wrap(label.to_owned(), theme::regular(14.5), theme::TEXT);
-    let size = vec2(galley.size().x + 52.0, 40.0);
+        .layout_no_wrap(label.to_owned(), theme::regular(13.0), theme::TEXT);
+    let size = vec2((galley.size().x + 40.0).round(), 40.0);
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let painter = ui.painter();
     theme::paint(
         painter,
-        theme::raised(ui.ctx(), rect, theme::face_for(&response, false)),
+        theme::raised(rect, theme::face_for(&response, false)),
     );
     let nudge = if response.is_pointer_button_down_on() {
         vec2(1.0, 1.0)
     } else {
         vec2(0.0, 0.0)
     };
-    let at = pos2(rect.left() + 16.0, rect.center().y - galley.size().y / 2.0) + nudge;
-    painter.galley_with_override_text_color(at + vec2(1.0, 1.0), galley.clone(), theme::SHADOW);
+    let at = pos2(
+        rect.left() + 12.0,
+        (rect.center().y - galley.size().y / 2.0).round(),
+    ) + nudge;
     painter.galley(at, galley, theme::TEXT);
-    let tip = pos2(rect.right() - 20.0, rect.center().y + 1.0) + nudge;
+    let tip = pos2(rect.right() - 16.0, rect.center().y.round() + 1.0) + nudge;
     painter.add(egui::Shape::convex_polygon(
         vec![
-            tip + vec2(-4.0, -2.5),
-            tip + vec2(4.0, -2.5),
-            tip + vec2(0.0, 2.5),
+            tip + vec2(-4.0, -2.0),
+            tip + vec2(4.0, -2.0),
+            tip + vec2(0.0, 2.0),
         ],
         theme::TEXT,
         egui::Stroke::NONE,
@@ -858,7 +757,7 @@ fn group_label(app: &App, group: &str) -> String {
     }
 }
 
-/// The sections as tabs, and the chosen one in a panel under them.
+/// The sections as tabs, and the chosen one on the sheet under them.
 fn options(app: &mut App, ui: &mut egui::Ui) {
     let file = load_cvars(app);
     let sections = sections(app, file.as_ref());
@@ -871,13 +770,8 @@ fn options(app: &mut App, ui: &mut egui::Ui) {
         .iter()
         .position(|(id, _)| *id == app.options_section)
         .unwrap_or(0);
-    if let Some(index) = theme::tabs(ui, &labels, selected) {
-        app.options_section = sections[index].0.clone();
-    }
-    ui.add_space(4.0);
-
     let section = app.options_section.clone();
-    theme::well(ui, true, |ui| {
+    let clicked = theme::tabbed(ui, &labels, selected, true, |ui| {
         egui::ScrollArea::vertical()
             .id_salt("options-section")
             .auto_shrink([false, false])
@@ -894,6 +788,9 @@ fn options(app: &mut App, ui: &mut egui::Ui) {
                 }
             });
     });
+    if let Some(index) = clicked {
+        app.options_section = sections[index].0.clone();
+    }
 }
 
 /// One option: its name and what it does on the left, the control on the
@@ -936,7 +833,7 @@ fn option_row(
         painter.rect_filled(
             Rect::from_min_size(rect.min + vec2(0.0, 1.0), vec2(rect.width(), 1.0)),
             0.0,
-            Color32::from_rgb(0x2c, 0x2d, 0x2b),
+            theme::LIGHT.gamma_multiply(0.5),
         );
     }
 

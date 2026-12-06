@@ -243,7 +243,7 @@ fn build_line(app: &App, ui: &mut egui::Ui, buildid: Option<u64>) {
 fn file_report(app: &App, ui: &mut egui::Ui, report: &recof_core::hashes::InstallReport) {
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("detect-check-title")).strong());
+        ui.label(egui::RichText::new(app.t("detect-check-title")).font(theme::bold(13.0)));
         ui.add_space(4.0);
 
         if report.is_untouched_retail() {
@@ -279,7 +279,7 @@ fn file_report(app: &App, ui: &mut egui::Ui, report: &recof_core::hashes::Instal
 
         if !report.mod_markers.is_empty() {
             ui.add_space(8.0);
-            ui.label(egui::RichText::new(app.t("detect-mods-title")).strong());
+            ui.label(egui::RichText::new(app.t("detect-mods-title")).font(theme::bold(13.0)));
             for marker in &report.mod_markers {
                 ui.label(egui::RichText::new(app.t(marker)).color(theme::WARN));
             }
@@ -287,7 +287,7 @@ fn file_report(app: &App, ui: &mut egui::Ui, report: &recof_core::hashes::Instal
 
         if !report.unexpected_binaries.is_empty() {
             ui.add_space(8.0);
-            ui.label(egui::RichText::new(app.t("detect-unexpected-title")).strong());
+            ui.label(egui::RichText::new(app.t("detect-unexpected-title")).font(theme::bold(13.0)));
             theme::help(ui, &app.t("detect-unexpected-help"));
             for name in &report.unexpected_binaries {
                 ui.label(egui::RichText::new(name).monospace().size(12.5));
@@ -355,7 +355,7 @@ pub fn destination(app: &mut App, ui: &mut egui::Ui) {
     theme::heading(ui, &app.t("install-title"));
 
     ui.add_space(6.0);
-    ui.label(egui::RichText::new(app.t("install-destination")).strong());
+    ui.label(egui::RichText::new(app.t("install-destination")).font(theme::bold(13.0)));
     theme::help(ui, &app.t("install-destination-help"));
 
     let mut changed = false;
@@ -533,7 +533,7 @@ fn release_card(app: &mut App, ui: &mut egui::Ui) {
 
     theme::card(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(app.t("install-release-title")).strong());
+        ui.label(egui::RichText::new(app.t("install-release-title")).font(theme::bold(13.0)));
         ui.add_space(4.0);
 
         let stable_label = app.t("channel-stable");
