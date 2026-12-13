@@ -159,9 +159,12 @@ detect_distro() {
         [ -r "$file" ] && break
     done
     if [ -r "$file" ]; then
+        # The file is shell variable assignments, read in a subshell.
         # shellcheck disable=SC1090
         id="$(. "$file" && printf '%s' "${ID:-}")"
+        # shellcheck disable=SC1090
         like="$(. "$file" && printf '%s' "${ID_LIKE:-}")"
+        # shellcheck disable=SC1090
         DISTRO_NAME="$(. "$file" && printf '%s' "${PRETTY_NAME:-${NAME:-$id}}")"
     fi
 
