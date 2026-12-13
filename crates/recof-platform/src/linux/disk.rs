@@ -11,11 +11,16 @@ use crate::{DiskSpace, PlatformError, Result};
 /// The path may not exist yet (a destination about to be created), so the
 /// nearest existing parent is asked instead.
 pub fn disk_space(path: &Path) -> Result<DiskSpace> {
+    use std::os::unix::fs::MetadataExt;
+
     let at = existing(path);
     let stats = statvfs(at)?;
     let block = stats.f_frsize as u64;
+    // Two paths are on the same volume when they are on the same device,
+    // which is what the space check needs to know.
+    let device = std::fs::metadata(at).map(|meta| meta.dev()).unwrap_or(0);
     Ok(DiskSpace {
-        volume: at.display().to_string(),
+        volume: format!("device {device}"),
         // f_bavail is what an unprivileged user may still write, which is
         // what the launcher can count on.
         available: stats.f_bavail as u64 * block,
@@ -65,6 +70,14 @@ fn statvfs(path: &Path) -> Result<libc::statvfs> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_folders_of_one_file_system_are_one_volume() {
+        let temp = std::env::temp_dir();
+        let a = disk_space(&temp).unwrap();
+        let b = disk_space(&temp.join("not/there/yet")).unwrap();
+        assert_eq!(a.volume, b.volume);
+    }
 
     #[test]
     fn the_root_has_a_size() {
