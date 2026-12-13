@@ -25,8 +25,14 @@ jobs:
     runs-on: ubuntu-latest
     container: debian:bullseye
     steps:
+      # Debian 11's security archive no longer serves every file its index
+      # names, so only the main and updates repositories are used: the
+      # build tools come from there either way.
       - name: System packages
-        run: apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates
+        run: |
+          sed -i '/bullseye-security/d' /etc/apt/sources.list
+          rm -f /etc/apt/sources.list.d/*security*
+          apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates
 
       - uses: actions/checkout@v4
 
