@@ -78,7 +78,7 @@ rustup target add x86_64-pc-windows-msvc
 cargo build --release --target x86_64-pc-windows-msvc
 ```
 
-The executable lands in `target/x86_64-pc-windows-msvc/release/ReCoF-Launcher.exe`. On Linux, `cargo build --release --package recof-launcher` builds `target/release/ReCoF-Launcher`; it needs only a C compiler (for `ring`), since X11, Wayland and OpenGL are loaded at run time. Releases are built on Debian 11, whose glibc 2.31 is the same floor as Steam's.
+The executable lands in `target/x86_64-pc-windows-msvc/release/ReCoF-Launcher.exe`. On Linux, `cargo build --release --package recof-launcher` builds `target/release/ReCoF-Launcher`; it needs only a C compiler (for `ring`), since X11, Wayland and OpenGL are loaded at run time. Releases are built on Ubuntu 22.04, so the launcher runs on any distribution with glibc 2.35 or newer.
 
 Useful commands:
 

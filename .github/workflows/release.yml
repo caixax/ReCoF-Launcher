@@ -16,23 +16,20 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # The Linux launcher, built on Debian 11: its glibc 2.31 is the same
-  # floor as Steam's own client, so the launcher starts on every
-  # distribution Steam runs on. Signed here, published by the job below
-  # together with the Windows files.
+  # The Linux launcher, built on Ubuntu 22.04: the binary needs the glibc
+  # of the system it was built on or newer, and 2.35 is older than every
+  # supported distribution's (Debian 11, with 2.31, no longer installs its
+  # own packages cleanly). Signed here, published by the job below together
+  # with the Windows files.
   linux:
     name: Build (Linux)
     runs-on: ubuntu-latest
-    container: debian:bullseye
+    container: ubuntu:22.04
     steps:
-      # Debian 11's security archive no longer serves every file its index
-      # names, so only the main and updates repositories are used: the
-      # build tools come from there either way.
       - name: System packages
-        run: |
-          sed -i '/bullseye-security/d' /etc/apt/sources.list
-          rm -f /etc/apt/sources.list.d/*security*
-          apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates
 
       - uses: actions/checkout@v4
 
