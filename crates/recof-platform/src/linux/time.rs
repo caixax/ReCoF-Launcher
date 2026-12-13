@@ -33,6 +33,6 @@ mod tests {
     #[test]
     fn a_date_in_2026() {
         // 2026-12-02 noon UTC is the same day in every time zone.
-        assert_eq!(local_date(1_764_676_800).unwrap(), (2026, 12, 2));
+        assert_eq!(local_date(1_796_212_800).unwrap(), (2026, 12, 2));
     }
 }
