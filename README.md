@@ -60,8 +60,10 @@ Both keep their settings, save backups and downloaded releases in `%LOCALAPPDATA
 ### Linux
 
 ```sh
-curl -fsSL https://github.com/caixax/ReCoF-Launcher/releases/latest/download/install.sh | bash
+curl -fsSL https://recof.dev/install.sh | bash
 ```
+
+`recof.dev/install.sh` points at the script in the latest release, so `curl -fsSL https://github.com/caixax/ReCoF-Launcher/releases/latest/download/install.sh | bash` does the same.
 
 [`installer/install.sh`](installer/install.sh) reads `/etc/os-release`, offers to install Steam if it is missing (the way your distribution does it, and only after you say yes; on SteamOS, Bazzite and other read only systems it never touches the system), checks the release's Ed25519 signature with OpenSSL and every file's SHA-256, and installs the launcher for your user only: `~/.local/share/recof-launcher`, a link in `~/.local/bin/recof-launcher`, and a menu entry. Run it again to update by hand; `--uninstall` removes the launcher; `--help` lists the rest. The launcher keeps its settings, backups and downloads in `~/.local/share/ReCoF Launcher` and updates itself like the Windows one.
 
