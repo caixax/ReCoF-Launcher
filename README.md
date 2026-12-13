@@ -42,8 +42,8 @@ This is a standalone MIT licensed project. It is not a replacement for `CoFLaunc
 
 ## Requirements
 
-- Windows 10 or 11, 64 bit.
-- Cry of Fear on Steam, build 5821301 (retail 1.6a).
+- Windows 10 or 11, 64 bit, or Linux on x86_64 with Steam (Arch, Fedora, Debian, Ubuntu and the distributions based on them, openSUSE, SteamOS, Bazzite).
+- Cry of Fear on Steam, build 5821301 (retail 1.6a). On Linux, Steam installs it through Steam Play.
 - Free disk space for a full copy of the game, about 4.4 GiB, plus room for the version store and backups. The launcher measures this and tells you before it starts.
 
 No Visual C++ redistributable and no .NET runtime are needed: the launcher is a single executable of about 7 MB, built against the static CRT. See [docs/binary-size.md](docs/binary-size.md) for what that is made of and what was measured to get there.
@@ -57,6 +57,18 @@ Every [release](https://github.com/caixax/ReCoF-Launcher/releases) has the same 
 
 Both keep their settings, save backups and downloaded releases in `%LOCALAPPDATA%\ReCoF Launcher`, and both update themselves from GitHub Releases. Uninstalling the launcher leaves a ReCoF copy where it is, so remove that first from Maintenance, Uninstall if you want it gone too. The uninstaller removes the launcher's settings and downloads only when asked, and never the save backups.
 
+### Linux
+
+```sh
+curl -fsSL https://github.com/caixax/ReCoF-Launcher/releases/latest/download/install.sh | bash
+```
+
+[`installer/install.sh`](installer/install.sh) reads `/etc/os-release`, offers to install Steam if it is missing (the way your distribution does it, and only after you say yes; on SteamOS, Bazzite and other read only systems it never touches the system), checks the release's Ed25519 signature with OpenSSL and every file's SHA-256, and installs the launcher for your user only: `~/.local/share/recof-launcher`, a link in `~/.local/bin/recof-launcher`, and a menu entry. Run it again to update by hand; `--uninstall` removes the launcher; `--help` lists the rest. The launcher keeps its settings, backups and downloads in `~/.local/share/ReCoF Launcher` and updates itself like the Windows one.
+
+The game itself stays the Windows build: the launcher starts ReCoF's `cof.exe` through Proton, the way Steam starts a Windows game, from your own Steam install (Proton and the Steam Linux Runtime are free Steam tools, and the launcher offers to install them through Steam when they are missing). Proton 11.0 is recommended; any other build installed in Steam or in `compatibilitytools.d` (GE-Proton) can be chosen in Launch options, Proton. The launcher always sets `WINEDLLOVERRIDES=opengl32=n,b`, so Wine loads ReCoF's own `opengl32.dll`: without it the flashlight, the phone light and the dynamic lights are gone. The Wine prefix lives in `~/.local/share/ReCoF Launcher/proton`, never in Steam's own folders.
+
+Desktop shortcuts and Add to Steam start the launcher with `--play`, which starts the game with the saved options and closes, so a shortcut in Steam also works from the Steam Deck's Game Mode.
+
 ## Building
 
 ```sh
@@ -64,7 +76,7 @@ rustup target add x86_64-pc-windows-msvc
 cargo build --release --target x86_64-pc-windows-msvc
 ```
 
-The executable lands in `target/x86_64-pc-windows-msvc/release/ReCoF-Launcher.exe`.
+The executable lands in `target/x86_64-pc-windows-msvc/release/ReCoF-Launcher.exe`. On Linux, `cargo build --release --package recof-launcher` builds `target/release/ReCoF-Launcher`; it needs only a C compiler (for `ring`), since X11, Wayland and OpenGL are loaded at run time. Releases are built on Debian 11, whose glibc 2.31 is the same floor as Steam's.
 
 Useful commands:
 
@@ -96,9 +108,10 @@ The `commit-msg` hook strips attribution trailers and rejects commit messages co
 | Path | Contents |
 |---|---|
 | `crates/recof-core` | Install, verification, journal, update and backup logic. No UI. |
-| `crates/recof-platform` | The only crate allowed to touch platform APIs. Windows backend plus Linux stubs. |
+| `crates/recof-platform` | The only crate allowed to touch platform APIs. Windows and Linux backends. |
 | `crates/recof-launcher` | The egui application and the embedded translations. |
 | `xtask` | Release tooling: key generation, packing, signing, repository checks. |
+| `installer/` | The Windows installer (NSIS) and the Linux install script. |
 | `docs/` | How releases are made, what the binary size is made of, and ideas not implemented. |
 
 ## Translating
@@ -112,7 +125,7 @@ Documented in [docs/releases.md](docs/releases.md). In short: generate the signi
 ## Out of scope for now
 
 - LiveSplit, autosplitters and speedrun tooling.
-- Native Linux and Steam Deck. The `recof-platform` crate keeps the door open.
+- A native Linux build of the game itself: on Linux the launcher is native and the game runs through Proton.
 - Saving space with hardlinks or shared assets. See [docs/ideas.md](docs/ideas.md).
 - Installing ReCoF inside the Steam folder.
 
