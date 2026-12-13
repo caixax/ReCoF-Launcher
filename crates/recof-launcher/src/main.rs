@@ -31,7 +31,10 @@ fn main() -> eframe::Result<()> {
     let mut viewport = egui::ViewportBuilder::default()
         .with_inner_size([1000.0, 680.0])
         .with_min_inner_size([860.0, 580.0])
-        .with_title(consts::APP_DISPLAY_NAME);
+        .with_title(consts::APP_DISPLAY_NAME)
+        // On Linux the desktop matches the window to its menu entry,
+        // recof-launcher.desktop, by this id (Wayland) or class (X11).
+        .with_app_id("recof-launcher");
     if let Ok(paths) = AppPaths::discover() {
         if let Err(error) = art::prepare(&paths.theme_dir()) {
             log::warn!("the theme folder could not be prepared: {error}");

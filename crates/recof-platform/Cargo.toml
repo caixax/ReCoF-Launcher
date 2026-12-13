@@ -17,3 +17,7 @@ thiserror.workspace = true
 # way to the elevated process. Already in the tree through recof-core.
 base64.workspace = true
 windows.workspace = true
+
+# statvfs, localtime_r and chmod for the Linux backend.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"

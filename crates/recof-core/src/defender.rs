@@ -148,7 +148,8 @@ pub fn add(folders: &[PathBuf]) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+// Windows Security exists only on Windows, and these paths are Windows ones.
+#[cfg(all(test, windows))]
 mod tests {
     use super::*;
 

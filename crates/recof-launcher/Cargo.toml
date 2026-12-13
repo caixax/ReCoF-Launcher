@@ -28,3 +28,10 @@ serde.workspace = true
 serde_json.workspace = true
 sys-locale.workspace = true
 unic-langid.workspace = true
+
+# On Linux, eframe needs its X11 and Wayland window backends and rfd needs a
+# dialog backend: the desktop portal, which brings no async runtime (rfd
+# waits on it with pollster) and falls back to zenity.
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { workspace = true, features = ["x11", "wayland"] }
+rfd = { workspace = true, features = ["xdg-portal"] }

@@ -595,7 +595,23 @@ fn start_game_checked(
     install_root: &std::path::Path,
     past_sac: bool,
 ) {
-    let problems = launch::check(install_root);
+    let problems = launch::check(install_root, &app.settings.launch);
+
+    // Linux: no Proton, or no runtime for it. Both are free Steam tools,
+    // so the answer is a button that asks Steam to install the missing one.
+    if let Some((problem, app_id)) = problems
+        .iter()
+        .find_map(|problem| Some((problem, problem.steam_app_to_install()?)))
+    {
+        let message = app.t(problem.message_id());
+        app.confirm = Some(Confirm::new(
+            message,
+            app.t("launch-install-with-steam"),
+            ConfirmAction::InstallSteamApp(app_id),
+        ));
+        app.proton_builds = None;
+        return;
+    }
 
     // A hard problem stops the launch; Steam not running is reported and
     // the user decides.
@@ -645,11 +661,12 @@ fn start_game_checked(
     start_game_now(app, ctx, install_root);
 }
 
-/// Starts the game without asking anything further.
+/// Starts the game without asking anything further, and says whether it
+/// started.
 ///
-/// Reached from the play button once the checks have passed, and from
-/// the "start anyway" answer when Steam is not running.
-pub fn start_game_now(app: &mut App, ctx: &egui::Context, install_root: &std::path::Path) {
+/// Reached from the play button once the checks have passed, from the
+/// "start anyway" answer when Steam is not running, and from `--play`.
+pub fn start_game_now(app: &mut App, ctx: &egui::Context, install_root: &std::path::Path) -> bool {
     let cvars = cvar_args(app);
     // The join window's server, for this launch only: the saved options
     // stay as they are.
@@ -667,14 +684,21 @@ pub fn start_game_now(app: &mut App, ctx: &egui::Context, install_root: &std::pa
             // Only once it really started: a launcher that closes on a
             // failed launch takes the error message with it.
             app.step_aside(ctx);
+            true
         }
-        Err(error @ recof_core::Error::CommandLineTooLong { .. }) => {
+        Err(
+            error @ (recof_core::Error::CommandLineTooLong { .. }
+            | recof_core::Error::NoProton
+            | recof_core::Error::NoProtonRuntime(_)),
+        ) => {
             log::error!("starting ReCoF: {error}");
             app.show_error(error.message_id(), &error.message_args());
+            false
         }
         Err(error) => {
             log::error!("starting ReCoF: {error}");
             app.notice = Some(Notice::bad(app.t("launch-failed")));
+            false
         }
     }
 }
@@ -720,12 +744,17 @@ pub fn launch_screen(app: &mut App, ui: &mut egui::Ui) {
 }
 
 const SECTION_DISPLAY: &str = "display";
+const SECTION_PROTON: &str = "proton";
 const SECTION_ADVANCED: &str = "advanced";
 
-/// The sections of the options, by id: the display settings, one per
-/// group of the release's cvar file, and the advanced ones last.
+/// The sections of the options, by id: the display settings, Proton where
+/// the game runs through it, one per group of the release's cvar file,
+/// and the advanced ones last.
 fn sections(app: &App, file: Option<&CvarFile>) -> Vec<(String, String)> {
     let mut sections = vec![(SECTION_DISPLAY.to_owned(), app.t("options-section-display"))];
+    if recof_platform::GAME_NEEDS_PROTON {
+        sections.push((SECTION_PROTON.to_owned(), app.t("options-section-proton")));
+    }
     if let Some(file) = file {
         for group in file.groups() {
             sections.push((format!("group:{group}"), group_label(app, group)));
@@ -804,6 +833,8 @@ fn options(app: &mut App, ui: &mut egui::Ui) {
 
                     if section == SECTION_DISPLAY {
                         display_options(app, ui);
+                    } else if section == SECTION_PROTON {
+                        proton_options(app, ui);
                     } else if section == SECTION_ADVANCED {
                         advanced_options(app, ui, file.as_ref());
                     } else if let (Some(group), Some(file)) =
@@ -866,6 +897,130 @@ fn display_options(app: &mut App, ui: &mut egui::Ui) {
         .checkbox(&mut app.settings.launch.three_d_menu, menu_label)
         .changed();
     description(ui, &menu_help);
+
+    if changed {
+        app.save_settings();
+    }
+}
+
+/// Linux: which Proton build starts the game, and its switches.
+fn proton_options(app: &mut App, ui: &mut egui::Ui) {
+    use recof_core::proton;
+
+    if app.proton_builds.is_none() {
+        let builds = match recof_core::steam::steam_path() {
+            Ok(Some(steam)) => recof_core::steam::libraries(&steam)
+                .map(|layout| proton::find_builds(&layout))
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        log::info!(
+            "Proton builds found: {}",
+            builds
+                .iter()
+                .map(|build| build.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        app.proton_builds = Some(builds);
+    }
+    let builds = app.proton_builds.clone().unwrap_or_default();
+
+    theme::help(ui, &app.t("launch-proton-help"));
+    ui.add_space(8.0);
+
+    let recommended = app.t("launch-proton-recommended");
+    let label_of = |build: &proton::ProtonBuild| match build.rank() {
+        Some(0) => format!("{} ({recommended})", build.name),
+        _ => build.name.clone(),
+    };
+    let automatic = match builds.first() {
+        Some(first) => app.t_args("launch-proton-auto", &[("name", first.name.clone())]),
+        None => app.t_args("launch-proton-auto", &[("name", "-".to_owned())]),
+    };
+    let chosen = app.settings.launch.proton.clone();
+    let selected_text = builds
+        .iter()
+        .find(|build| build.name == chosen)
+        .map(&label_of)
+        .unwrap_or_else(|| automatic.clone());
+
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        ui.label(app.t("launch-proton"));
+        egui::ComboBox::from_id_salt("proton-build")
+            .selected_text(selected_text)
+            .width(260.0)
+            .show_ui(ui, |ui| {
+                if ui.selectable_label(chosen.is_empty(), &automatic).clicked() {
+                    app.settings.launch.proton.clear();
+                    changed = true;
+                }
+                for build in &builds {
+                    if ui
+                        .selectable_label(chosen == build.name, label_of(build))
+                        .clicked()
+                    {
+                        app.settings.launch.proton = build.name.clone();
+                        changed = true;
+                    }
+                }
+            });
+        if ui.button(app.t("launch-proton-refresh")).clicked() {
+            app.proton_builds = None;
+        }
+    });
+
+    // What is missing, with the button that asks Steam for it.
+    let missing = if builds.is_empty() {
+        Some(("launch-no-proton", proton::RECOMMENDED_APP_ID))
+    } else {
+        match launch::proton_setup(&app.settings.launch) {
+            Err(recof_core::Error::NoProtonRuntime(app_id)) => Some(("launch-no-runtime", app_id)),
+            _ => None,
+        }
+    };
+    if let Some((message, app_id)) = missing {
+        ui.add_space(6.0);
+        ui.label(egui::RichText::new(app.t(message)).color(theme::WARN));
+        if ui.button(app.t("launch-install-with-steam")).clicked() {
+            let link = format!("steam://install/{app_id}");
+            if let Err(error) = recof_platform::open_in_shell(&link) {
+                log::warn!("{link} could not be opened: {error}");
+            }
+            app.proton_builds = None;
+        }
+    }
+    ui.add_space(10.0);
+
+    let log_label = app.t("launch-proton-log");
+    let log_help = app.t_args(
+        "launch-proton-log-help",
+        &[("path", app.paths.proton_dir().display().to_string())],
+    );
+    changed |= ui
+        .checkbox(&mut app.settings.launch.proton_log, log_label)
+        .changed();
+    description(ui, &log_help);
+    ui.add_space(4.0);
+
+    let bridge_label = app.t("launch-discord-bridge");
+    let bridge_help = app.t("launch-discord-bridge-help");
+    changed |= ui
+        .checkbox(&mut app.settings.launch.discord_bridge, bridge_label)
+        .changed();
+    description(ui, &bridge_help);
+    ui.add_space(8.0);
+
+    ui.label(app.t("launch-proton-env"));
+    changed |= ui
+        .add_sized(
+            [ui.available_width(), 24.0],
+            egui::TextEdit::singleline(&mut app.settings.launch.proton_env)
+                .hint_text("PROTON_USE_WINED3D=1"),
+        )
+        .changed();
+    description(ui, &app.t("launch-proton-env-help"));
 
     if changed {
         app.save_settings();

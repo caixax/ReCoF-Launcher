@@ -345,9 +345,7 @@ fn prepare_destination(app: &mut App) {
 }
 
 fn home_dir() -> PathBuf {
-    std::env::var_os("USERPROFILE")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
+    recof_platform::home_dir().unwrap_or_else(|_| std::env::temp_dir())
 }
 
 /// Choosing where the copy goes, with the space check.

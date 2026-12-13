@@ -20,8 +20,22 @@ pub const SCHEMA_VERSION: u32 = 1;
 /// Canonical file name of a manifest.
 pub const MANIFEST_NAME: &str = "recof-manifest.json";
 
-/// Canonical file name of a launcher manifest.
+/// Canonical file name of a launcher manifest: the Windows launcher's,
+/// under the name every launcher already installed looks for.
 pub const LAUNCHER_MANIFEST_NAME: &str = "recof-launcher-manifest.json";
+
+/// File name of the Linux launcher's manifest, published beside the
+/// Windows one in the same release.
+pub const LAUNCHER_LINUX_MANIFEST_NAME: &str = "recof-launcher-linux-manifest.json";
+
+/// The launcher manifest for an operating system (`std::env::consts::OS`).
+pub fn launcher_manifest_name(os: &str) -> &'static str {
+    if os == "linux" {
+        LAUNCHER_LINUX_MANIFEST_NAME
+    } else {
+        LAUNCHER_MANIFEST_NAME
+    }
+}
 
 /// Signature files are the manifest name with this appended.
 pub const SIGNATURE_SUFFIX: &str = ".sig";

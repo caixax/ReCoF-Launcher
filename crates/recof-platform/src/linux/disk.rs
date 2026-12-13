@@ -1,23 +1,75 @@
-//! Free space on Linux.
-//!
-//! `statvfs` through libc would be the real answer. Pulling in libc for a
-//! backend that is not in scope is not worth it, so this reports the
-//! operation as unsupported and the caller shows the space check as
-//! unavailable rather than claiming the disk is full.
+//! Free space on Linux, from `statvfs`.
 
+use std::ffi::CString;
+use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
 
 use crate::{DiskSpace, PlatformError, Result};
 
-pub fn disk_space(_path: &Path) -> Result<DiskSpace> {
-    Err(PlatformError::Unsupported("free disk space"))
+/// Free and total space of the file system holding `path`.
+///
+/// The path may not exist yet (a destination about to be created), so the
+/// nearest existing parent is asked instead.
+pub fn disk_space(path: &Path) -> Result<DiskSpace> {
+    let at = existing(path);
+    let stats = statvfs(at)?;
+    let block = stats.f_frsize as u64;
+    Ok(DiskSpace {
+        volume: at.display().to_string(),
+        // f_bavail is what an unprivileged user may still write, which is
+        // what the launcher can count on.
+        available: stats.f_bavail as u64 * block,
+        total: stats.f_blocks as u64 * block,
+    })
 }
 
 pub fn volume_root(_path: &Path) -> Result<String> {
     Err(PlatformError::Unsupported("volume root"))
 }
 
-pub fn cluster_size(_path: &Path) -> Result<u64> {
-    // The ext4 and btrfs default, and close enough for an estimate.
-    Ok(4096)
+/// The file system's block size, which is what a file's size is rounded
+/// up to on disk.
+pub fn cluster_size(path: &Path) -> Result<u64> {
+    let stats = statvfs(existing(path))?;
+    Ok(if stats.f_bsize > 0 {
+        stats.f_bsize as u64
+    } else {
+        4096
+    })
+}
+
+fn existing(path: &Path) -> &Path {
+    path.ancestors()
+        .find(|ancestor| ancestor.exists())
+        .unwrap_or(Path::new("/"))
+}
+
+fn statvfs(path: &Path) -> Result<libc::statvfs> {
+    let c_path = CString::new(path.as_os_str().as_bytes()).map_err(|_| PlatformError::Api {
+        api: "statvfs",
+        detail: format!("{}: the path holds a NUL byte", path.display()),
+    })?;
+    // SAFETY: statvfs fills the struct it is given and reads a NUL
+    // terminated path; both live for the whole call.
+    let mut stats: libc::statvfs = unsafe { std::mem::zeroed() };
+    let result = unsafe { libc::statvfs(c_path.as_ptr(), &mut stats) };
+    if result != 0 {
+        return Err(PlatformError::Api {
+            api: "statvfs",
+            detail: format!("{}: {}", path.display(), std::io::Error::last_os_error()),
+        });
+    }
+    Ok(stats)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_root_has_a_size() {
+        let space = disk_space(Path::new("/")).unwrap();
+        assert!(space.total > 0);
+        assert!(cluster_size(Path::new("/does/not/exist/yet")).unwrap() > 0);
+    }
 }

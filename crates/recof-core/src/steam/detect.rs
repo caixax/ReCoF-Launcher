@@ -94,14 +94,20 @@ pub fn steam_path() -> Result<Option<PathBuf>> {
             }
         }
     }
-    Ok(None)
+    // Without a registry (Linux), the client's own folders: the native
+    // client first, then the Flatpak and Snap ones.
+    Ok(recof_platform::steam_roots().into_iter().next())
 }
 
 /// Steam writes the path with forward slashes and in lower case. Both are
 /// fine for the file APIs, but a path shown to the user should look like a
 /// Windows path.
 fn normalize(path: &str) -> PathBuf {
-    PathBuf::from(path.replace('/', "\\"))
+    if std::path::MAIN_SEPARATOR == '\\' {
+        PathBuf::from(path.replace('/', "\\"))
+    } else {
+        PathBuf::from(path)
+    }
 }
 
 /// Every library Steam knows about, the Steam folder first.
@@ -383,6 +389,8 @@ mod tests {
         assert!(libraries_from_vdf("").is_empty());
     }
 
+    // A Windows path shown the Windows way; on Linux paths stay as they are.
+    #[cfg(windows)]
     #[test]
     fn forward_slashes_become_backslashes() {
         let text = r#""libraryfolders" { "0" { "path" "d:/games/steam" } }"#;

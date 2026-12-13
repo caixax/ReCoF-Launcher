@@ -137,6 +137,9 @@ pub enum ConfirmAction {
     RestoreBackup {
         archive: std::path::PathBuf,
     },
+    /// Linux: ask Steam to install a free tool (a Proton build or the
+    /// Steam Linux Runtime it needs), by app id.
+    InstallSteamApp(u32),
 }
 
 pub struct App {
@@ -235,6 +238,13 @@ pub struct App {
     /// The achievements: what was read last, and the page's choices.
     pub achievements: crate::screens::achievements::AchievementsState,
 
+    /// Linux: the Proton builds Steam has, once they have been looked for.
+    pub proton_builds: Option<Vec<recof_core::proton::ProtonBuild>>,
+
+    /// Started with `--play` (a desktop or Steam shortcut on Linux): start
+    /// the game at once and close when it is running.
+    pub autoplay: bool,
+
     /// The console variables the game saved in the copy, and when they
     /// were read.
     saved_cvars: Option<(
@@ -331,6 +341,8 @@ impl App {
             import_plan: None,
             defender: Default::default(),
             achievements: Default::default(),
+            proton_builds: None,
+            autoplay: std::env::args().any(|argument| argument == "--play"),
             saved_cvars: None,
         };
 
@@ -840,6 +852,12 @@ impl App {
                     crate::screens::home::start_game_past_sac(self, &ctx, &root);
                 }
             }
+            ConfirmAction::InstallSteamApp(app_id) => {
+                let link = format!("steam://install/{app_id}");
+                if let Err(error) = recof_platform::open_in_shell(&link) {
+                    log::warn!("{link} could not be opened: {error}");
+                }
+            }
             ConfirmAction::RestoreBackup { archive } => {
                 let Some(install_root) = self.settings.install_path.clone() else {
                     return;
@@ -915,10 +933,27 @@ impl eframe::App for App {
         screens::security::popup(self, &ctx);
         self.draw_confirm(&ctx);
         self.watch_game();
+        self.autoplay(&ctx);
     }
 }
 
 impl App {
+    /// `--play`: once, on the first frame the launcher is free, start the
+    /// game with the saved options, then close. A launch that fails keeps
+    /// the window open with the reason.
+    fn autoplay(&mut self, ctx: &egui::Context) {
+        if !self.autoplay || self.worker.is_busy() || self.confirm.is_some() {
+            return;
+        }
+        self.autoplay = false;
+        let Some(root) = self.settings.install_path.clone() else {
+            return;
+        };
+        if crate::screens::home::start_game_now(self, ctx, &root) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
     /// Keeps the hours played in step with whether the game is open.
     ///
     /// Polled every few seconds rather than every frame: it asks the

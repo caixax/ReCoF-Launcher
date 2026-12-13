@@ -451,3 +451,21 @@ achievements-difficulty-3 = Hard
 achievements-difficulty-4 = Nightmare
 achievements-coop = Co-op
 achievements-coop-help = Earned in a co-op game
+
+## Linux: Proton
+
+options-section-proton = Proton
+launch-proton = Proton build
+launch-proton-auto = Automatic ({ $name })
+launch-proton-recommended = recommended
+launch-proton-help = On Linux, ReCoF runs through Proton, Steam's free compatibility layer for Windows games. Proton 11.0 is the recommended build. The launcher always makes Proton load ReCoF's own opengl32.dll, which the flashlight and the dynamic lights need.
+launch-proton-refresh = Look again
+launch-no-proton = No Proton build is installed. Install Proton 11.0 with Steam (it is free), then try again.
+launch-no-runtime = This Proton build needs a Steam Linux Runtime that is not installed. Install it with Steam, then try again.
+launch-install-with-steam = Install with Steam
+launch-proton-log = Write a Proton log
+launch-proton-log-help = Proton writes steam-223710.log into { $path }. Useful for a bug report; leave it off otherwise.
+launch-discord-bridge = Discord status through Proton
+launch-discord-bridge-help = Shows ReCoF in your Discord status. Only GE-Proton and Proton-CachyOS carry the bridge this needs.
+launch-proton-env = Extra environment
+launch-proton-env-help = KEY=VALUE pairs separated by spaces, added to the game's environment. For testing.

@@ -450,3 +450,21 @@ achievements-difficulty-3 = Difficile
 achievements-difficulty-4 = Cauchemar
 achievements-coop = Coop
 achievements-coop-help = Obtenu dans une partie en coopération
+
+## Linux: Proton
+
+options-section-proton = Proton
+launch-proton = Version de Proton
+launch-proton-auto = Automatique ({ $name })
+launch-proton-recommended = recommandée
+launch-proton-help = Sous Linux, ReCoF passe par Proton, la couche de compatibilité gratuite de Steam pour les jeux Windows. La version recommandée est Proton 11.0. Le launcher fait toujours charger par Proton l'opengl32.dll de ReCoF, dont la lampe torche et les lumières dynamiques ont besoin.
+launch-proton-refresh = Chercher à nouveau
+launch-no-proton = Aucune version de Proton n'est installée. Installez Proton 11.0 avec Steam (c'est gratuit), puis réessayez.
+launch-no-runtime = Cette version de Proton a besoin d'un Steam Linux Runtime qui n'est pas installé. Installez-le avec Steam, puis réessayez.
+launch-install-with-steam = Installer avec Steam
+launch-proton-log = Écrire un journal Proton
+launch-proton-log-help = Proton écrit steam-223710.log dans { $path }. Utile pour un rapport de bug ; sinon, laissez désactivé.
+launch-discord-bridge = Statut Discord via Proton
+launch-discord-bridge-help = Affiche ReCoF dans votre statut Discord. Seuls GE-Proton et Proton-CachyOS ont le pont nécessaire.
+launch-proton-env = Environnement supplémentaire
+launch-proton-env-help = Paires CLÉ=VALEUR séparées par des espaces, ajoutées à l'environnement du jeu. Pour les tests.

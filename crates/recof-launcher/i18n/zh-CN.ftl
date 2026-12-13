@@ -449,3 +449,21 @@ achievements-difficulty-3 = 困难
 achievements-difficulty-4 = 噩梦
 achievements-coop = 合作
 achievements-coop-help = 在合作游戏中获得
+
+## Linux: Proton
+
+options-section-proton = Proton
+launch-proton = Proton 版本
+launch-proton-auto = 自动（{ $name }）
+launch-proton-recommended = 推荐
+launch-proton-help = 在 Linux 上，ReCoF 通过 Proton 运行，这是 Steam 为 Windows 游戏提供的免费兼容层。推荐使用 Proton 11.0。启动器总是让 Proton 加载 ReCoF 自带的 opengl32.dll，手电筒和动态光照需要它。
+launch-proton-refresh = 重新查找
+launch-no-proton = 没有安装任何 Proton 版本。请用 Steam 安装 Proton 11.0（免费），然后重试。
+launch-no-runtime = 此 Proton 版本需要一个未安装的 Steam Linux Runtime。请用 Steam 安装它，然后重试。
+launch-install-with-steam = 用 Steam 安装
+launch-proton-log = 写入 Proton 日志
+launch-proton-log-help = Proton 会把 steam-223710.log 写入 { $path }。报告错误时有用，其他时候请保持关闭。
+launch-discord-bridge = 通过 Proton 显示 Discord 状态
+launch-discord-bridge-help = 在你的 Discord 状态中显示 ReCoF。只有 GE-Proton 和 Proton-CachyOS 带有所需的桥接。
+launch-proton-env = 额外环境变量
+launch-proton-env-help = 以空格分隔的 键=值 对，会加入游戏的环境。用于测试。
