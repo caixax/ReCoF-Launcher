@@ -57,6 +57,8 @@ Every [release](https://github.com/caixax/ReCoF-Launcher/releases) has the same 
 
 Both keep their settings, save backups and downloaded releases in `%LOCALAPPDATA%\ReCoF Launcher`, and both update themselves from GitHub Releases. Uninstalling the launcher leaves a ReCoF copy where it is, so remove that first from Maintenance, Uninstall if you want it gone too. The uninstaller removes the launcher's settings and downloads only when asked, and never the save backups.
 
+Each release also has `SHA256SUMS` and its PGP signature `SHA256SUMS.asc`, made with the ReCoF release key (`ReCoF releases (caixax)`, fingerprint `AAA8 6952 0011 4022 91AE  6B18 2531 3F84 3590 FF2A`). How to check them is in the ReCoF README, [Verifying a download](https://github.com/caixax/ReCoF#verifying-a-download).
+
 ### Linux
 
 ```sh
@@ -122,7 +124,7 @@ Translations live in `crates/recof-launcher/i18n/<locale>.ftl`, one [Fluent](htt
 
 ## Making a release
 
-Documented in [docs/releases.md](docs/releases.md). In short: generate the signing key once with `cargo xtask keygen`, keep the private half out of the repository, and let `cargo xtask pack-recof` or `pack-launcher` build the archive, the manifest and the signature. Pushing a `v*` tag does the launcher's own release through CI.
+Documented in [docs/releases.md](docs/releases.md). In short: generate the signing key once with `cargo xtask keygen`, keep the private half out of the repository, and let `cargo xtask pack-recof` or `pack-launcher` build the archive, the manifest and the signature. Pushing a `v*` tag does the launcher's own release through CI. Once it is published, `python tools/pgp_sign_release.py --repo caixax/ReCoF-Launcher --tag v<version>` from the ReCoF checkout adds `SHA256SUMS` and `SHA256SUMS.asc`; CI never holds that key.
 
 ## Out of scope for now
 
