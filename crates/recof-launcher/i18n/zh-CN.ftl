@@ -471,3 +471,10 @@ launch-discord-bridge = 通过 Proton 显示 Discord 状态
 launch-discord-bridge-help = 在你的 Discord 状态中显示 ReCoF。只有 GE-Proton 和 Proton-CachyOS 带有所需的桥接。
 launch-proton-env = 额外环境变量
 launch-proton-env-help = 以空格分隔的 键=值 对，会加入游戏的环境。用于测试。
+
+## The classic main screen
+home-group-recof = ReCoF
+home-channel = 发行通道
+home-updates = 更新
+home-changes-title = { $version } 的更新内容
+home-changes-none = 启动器连接到 GitHub 后会显示更新说明。

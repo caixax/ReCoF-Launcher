@@ -472,3 +472,10 @@ launch-discord-bridge = Proton üzerinden Discord durumu
 launch-discord-bridge-help = ReCoF'u Discord durumunuzda gösterir. Gereken köprü yalnızca GE-Proton ve Proton-CachyOS'ta var.
 launch-proton-env = Ek ortam
 launch-proton-env-help = Boşlukla ayrılmış ANAHTAR=DEĞER çiftleri, oyunun ortamına eklenir. Test için.
+
+## The classic main screen
+home-group-recof = ReCoF
+home-channel = Yayın kanalı
+home-updates = Güncellemeler
+home-changes-title = { $version } sürümündeki değişiklikler
+home-changes-none = Notlar, başlatıcı GitHub'a ulaştığında görünür.

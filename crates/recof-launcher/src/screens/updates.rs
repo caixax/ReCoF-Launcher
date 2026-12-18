@@ -276,10 +276,8 @@ fn recof_notes_popup(app: &mut App, ctx: &egui::Context) {
         }
         ui.add_space(6.0);
         ui.label(egui::RichText::new(app.t("update-changelog")).font(theme::bold(13.0)));
-        let changes = recof_core::changelog::what_changed(
-            &available.changelog,
-            available.installed.as_ref(),
-        );
+        let changes =
+            recof_core::changelog::what_changed(&available.changelog, available.installed.as_ref());
         changelog_body(app, ui, &changes, "recof-notes-body");
 
         ui.add_space(10.0);

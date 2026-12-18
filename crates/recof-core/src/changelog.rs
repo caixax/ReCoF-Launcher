@@ -486,14 +486,23 @@ mod tests {
         let one = what_changed(NOTES, Some(&version("0.2.7-beta.1")));
         assert_eq!(one, "## What changed since 0.2.7-beta.1\n\n- Co-op keys");
         let both = what_changed(NOTES, Some(&version("0.2.6")));
-        assert!(both.contains("Co-op keys") && both.contains("### Campaigns") && both.contains("Folders"));
-        assert!(!both.contains("Downloads") && !both.contains("Test build") && !both.contains("Intro"));
+        assert!(
+            both.contains("Co-op keys")
+                && both.contains("### Campaigns")
+                && both.contains("Folders")
+        );
+        assert!(
+            !both.contains("Downloads") && !both.contains("Test build") && !both.contains("Intro")
+        );
     }
 
     #[test]
     fn what_changed_keeps_the_last_step_when_up_to_date_or_unknown() {
         let current = what_changed(NOTES, Some(&version("0.2.7-beta.2")));
-        assert_eq!(current, "## What changed since 0.2.7-beta.1\n\n- Co-op keys");
+        assert_eq!(
+            current,
+            "## What changed since 0.2.7-beta.1\n\n- Co-op keys"
+        );
         assert_eq!(what_changed(NOTES, None), current);
     }
 
@@ -502,7 +511,6 @@ mod tests {
         let plain = "Just some notes.\n\n- a fix";
         assert_eq!(what_changed(plain, None), plain);
     }
-
 
     fn text(value: &str) -> Span {
         Span::Text(value.to_owned())

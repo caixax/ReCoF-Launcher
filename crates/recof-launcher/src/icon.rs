@@ -18,12 +18,6 @@ pub const BRANDS: &str = "fa-brands";
 /// The icons the launcher uses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Icon {
-    /// github (brands). ReCoF's repository.
-    GitHub,
-    /// globe. ReCoF's website.
-    Globe,
-    /// discord (brands). ReCoF's Discord server.
-    Discord,
     /// trophy. The achievements, and an unlocked one.
     Trophy,
     /// lock. An achievement not unlocked yet.
@@ -55,9 +49,6 @@ impl Icon {
     /// The icon's character and the family it is in.
     pub fn glyph(self) -> (char, &'static str) {
         match self {
-            Icon::GitHub => ('\u{f09b}', BRANDS),
-            Icon::Globe => ('\u{f0ac}', SOLID),
-            Icon::Discord => ('\u{f392}', BRANDS),
             Icon::Trophy => ('\u{f091}', SOLID),
             Icon::Lock => ('\u{f023}', SOLID),
             Icon::Verified => ('\u{f058}', SOLID),
@@ -124,9 +115,6 @@ mod tests {
 
     /// Every icon, so a new one cannot be added without being checked.
     const ALL: &[Icon] = &[
-        Icon::GitHub,
-        Icon::Globe,
-        Icon::Discord,
         Icon::Trophy,
         Icon::Lock,
         Icon::Verified,

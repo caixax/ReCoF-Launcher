@@ -1,4 +1,4 @@
-﻿//! The window around the screens.
+//! The window around the screens.
 //!
 //! The launcher draws its own frame, the way the old Windows dialogs of
 //! the mod launchers did, in dark greys: a title bar shaded from dried
@@ -149,9 +149,15 @@ fn page_tabs(app: &mut App, ui: &mut Ui, rect: Rect, sheet: Rect) {
         let open = app.screen == screen;
         let width = (galley.size().x + 24.0).round();
         let tab = if open {
-            Rect::from_min_max(pos2(left - 2.0, rect.top()), pos2(left + width + 2.0, sheet.top() + 1.0))
+            Rect::from_min_max(
+                pos2(left - 2.0, rect.top()),
+                pos2(left + width + 2.0, sheet.top() + 1.0),
+            )
         } else {
-            Rect::from_min_max(pos2(left, rect.top() + 3.0), pos2(left + width, sheet.top()))
+            Rect::from_min_max(
+                pos2(left, rect.top() + 3.0),
+                pos2(left + width, sheet.top()),
+            )
         };
         let response = ui.interact(tab, Id::unique(("page-tab", key)), Sense::click());
         if open {
@@ -224,7 +230,11 @@ fn title_bar(app: &mut App, ui: &mut Ui, rect: Rect, maximized: bool) {
     }
 
     let painter = ui.painter().clone();
-    painter.add(theme::hgradient(rect, TITLE_BLOOD, Color32::from_rgb(0x1d, 0x1d, 0x1e)));
+    painter.add(theme::hgradient(
+        rect,
+        TITLE_BLOOD,
+        Color32::from_rgb(0x1d, 0x1d, 0x1e),
+    ));
     let name = app.t("app-name");
     let galley = painter.layout_no_wrap(name, theme::bold(12.0), TITLE_TEXT);
     painter.galley(
@@ -247,7 +257,12 @@ fn title_bar(app: &mut App, ui: &mut Ui, rect: Rect, maximized: bool) {
             pos2(right - size.x, (rect.center().y - size.y / 2.0).round()),
             size,
         );
-        right -= size.x + if kind == WindowButton::Close { 4.0 } else { 0.0 };
+        right -= size.x
+            + if kind == WindowButton::Close {
+                4.0
+            } else {
+                0.0
+            };
         let response = ui.interact(button, Id::unique(("window-button", kind)), Sense::click());
         theme::paint(
             &painter,
@@ -283,7 +298,11 @@ fn footer(app: &mut App, ui: &mut Ui, rect: Rect) {
             .interact(area, Id::unique(("foot-link", key)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand)
             .on_hover_text(app.t(key));
-        let colour = if response.hovered() { theme::TEXT } else { LINK };
+        let colour = if response.hovered() {
+            theme::TEXT
+        } else {
+            LINK
+        };
         painter.rect_filled(
             Rect::from_min_max(
                 pos2(area.left(), area.bottom() - 1.0),
@@ -320,7 +339,10 @@ fn footer(app: &mut App, ui: &mut Ui, rect: Rect) {
         ui.ctx().send_viewport_cmd(ViewportCommand::Close);
     }
 
-    let line = Rect::from_min_max(pos2(left + 10.0, rect.top()), pos2(close.left() - 12.0, rect.bottom()));
+    let line = Rect::from_min_max(
+        pos2(left + 10.0, rect.top()),
+        pos2(close.left() - 12.0, rect.bottom()),
+    );
     message(app, ui, line);
 }
 

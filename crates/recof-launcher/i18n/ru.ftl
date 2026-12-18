@@ -471,3 +471,10 @@ launch-discord-bridge = Статус Discord через Proton
 launch-discord-bridge-help = Показывает ReCoF в вашем статусе Discord. Нужный мост есть только в GE-Proton и Proton-CachyOS.
 launch-proton-env = Дополнительное окружение
 launch-proton-env-help = Пары КЛЮЧ=ЗНАЧЕНИЕ через пробел, добавляются в окружение игры. Для тестов.
+
+## The classic main screen
+home-group-recof = ReCoF
+home-channel = Канал выпусков
+home-updates = Обновления
+home-changes-title = Что нового в { $version }
+home-changes-none = Заметки появятся, когда лаунчер свяжется с GitHub.

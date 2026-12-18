@@ -38,7 +38,12 @@ pub fn home(app: &mut App, ui: &mut egui::Ui) {
 
     let side = Rect::from_min_max(pos2(full.right() - SIDE, full.top() + 8.0), full.max);
     let left = Rect::from_min_max(full.min, pos2(side.left() - GAP - 6.0, full.bottom()));
-    let rows = 5.0 + if crate::screens::achievements::summary(app).is_some() { 1.0 } else { 0.0 };
+    let rows = 5.0
+        + if crate::screens::achievements::summary(app).is_some() {
+            1.0
+        } else {
+            0.0
+        };
     let facts_box = Rect::from_min_size(left.min, vec2(left.width(), 26.0 + rows * ROW + 8.0));
     let notes_box = Rect::from_min_max(pos2(left.left(), facts_box.bottom() + GAP), left.max);
 
@@ -86,7 +91,10 @@ pub fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
         None => crate::brand::paint_background(ui, rect, None, 0.0, None),
     }
     painter.add(theme::hgradient(
-        Rect::from_min_max(rect.min, pos2(rect.left() + rect.width() * 0.55, rect.bottom())),
+        Rect::from_min_max(
+            rect.min,
+            pos2(rect.left() + rect.width() * 0.55, rect.bottom()),
+        ),
         Color32::from_black_alpha(200),
         Color32::TRANSPARENT,
     ));
@@ -102,10 +110,8 @@ pub fn paint_banner(app: &App, ui: &egui::Ui, rect: Rect) {
                 .min(rect.height() * 0.5 / size.y)
                 .min(1.0);
             let shown = size * scale;
-            let at = Rect::from_min_size(
-                pos2(left, (rect.center().y - shown.y / 2.0).round()),
-                shown,
-            );
+            let at =
+                Rect::from_min_size(pos2(left, (rect.center().y - shown.y / 2.0).round()), shown);
             painter.image(
                 logo.id(),
                 at,
@@ -149,9 +155,19 @@ fn group_box(ui: &egui::Ui, rect: Rect, title: &str) {
     let line = Rect::from_min_max(pos2(rect.left(), rect.top() + 8.0), rect.max);
     let outer = Rect::from_min_max(line.min, line.max - vec2(1.0, 1.0));
     let inner = Rect::from_min_max(line.min + vec2(1.0, 1.0), line.max);
-    painter.extend(theme::edges(inner, theme::LIGHT.gamma_multiply(0.6), theme::LIGHT.gamma_multiply(0.6)));
+    painter.extend(theme::edges(
+        inner,
+        theme::LIGHT.gamma_multiply(0.6),
+        theme::LIGHT.gamma_multiply(0.6),
+    ));
     painter.extend(theme::edges(outer, theme::OUTLINE, theme::OUTLINE));
-    let galley = theme::one_line(painter, title, theme::regular(12.5), theme::TEXT, rect.width() - 40.0);
+    let galley = theme::one_line(
+        painter,
+        title,
+        theme::regular(12.5),
+        theme::TEXT,
+        rect.width() - 40.0,
+    );
     let at = pos2(rect.left() + 10.0, rect.top());
     painter.rect_filled(
         Rect::from_min_size(at - vec2(4.0, 0.0), galley.size() + vec2(8.0, 0.0)),
@@ -169,7 +185,13 @@ fn fact_row(ui: &mut egui::Ui, top: f32, area: Rect, key: &str, add: impl FnOnce
             .max_rect(row)
             .layout(Layout::left_to_right(Align::Center)),
     );
-    let galley = theme::one_line(child.painter(), key, theme::regular(13.0), theme::TEXT_DIM, KEY - 8.0);
+    let galley = theme::one_line(
+        child.painter(),
+        key,
+        theme::regular(13.0),
+        theme::TEXT_DIM,
+        KEY - 8.0,
+    );
     child.painter().galley(
         pos2(row.left(), (row.center().y - galley.size().y / 2.0).round()),
         galley,
@@ -193,14 +215,20 @@ fn facts(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         .as_ref()
         .map(|state| state.version.to_string())
         .unwrap_or_default();
-    fact_row(ui, top, area, &app.t("home-stat-version"), |ui| value(ui, &version, theme::TEXT));
+    fact_row(ui, top, area, &app.t("home-stat-version"), |ui| {
+        value(ui, &version, theme::TEXT)
+    });
     top += ROW;
 
     let stable = app.t("channel-stable");
     let beta = app.t("channel-beta");
     let mut channel = app.settings.channel;
     fact_row(ui, top, area, &app.t("home-channel"), |ui| {
-        let shown = if channel == Channel::Beta { &beta } else { &stable };
+        let shown = if channel == Channel::Beta {
+            &beta
+        } else {
+            &stable
+        };
         egui::ComboBox::from_id_salt("home-channel")
             .width(150.0)
             .selected_text(shown.clone())
@@ -225,14 +253,20 @@ fn facts(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     top += ROW;
 
     let played = last_played_text(app);
-    fact_row(ui, top, area, &app.t("home-stat-last-played"), |ui| value(ui, &played, theme::TEXT));
+    fact_row(ui, top, area, &app.t("home-stat-last-played"), |ui| {
+        value(ui, &played, theme::TEXT)
+    });
     top += ROW;
     let playtime = playtime_text(app);
-    fact_row(ui, top, area, &app.t("home-stat-playtime"), |ui| value(ui, &playtime, theme::TEXT));
+    fact_row(ui, top, area, &app.t("home-stat-playtime"), |ui| {
+        value(ui, &playtime, theme::TEXT)
+    });
     top += ROW;
     if let Some((unlocked, total)) = crate::screens::achievements::summary(app) {
         let figure = format!("{unlocked} / {total}");
-        fact_row(ui, top, area, &app.t("home-stat-achievements"), |ui| value(ui, &figure, theme::TEXT));
+        fact_row(ui, top, area, &app.t("home-stat-achievements"), |ui| {
+            value(ui, &figure, theme::TEXT)
+        });
     }
 }
 
@@ -263,7 +297,12 @@ fn update_state(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(8.0);
     // A launcher update the user skipped, or a restart put off, stays one
     // click away here.
-    if let Some(available) = app.updates.launcher.as_ref().filter(|_| !app.launcher_popup) {
+    if let Some(available) = app
+        .updates
+        .launcher
+        .as_ref()
+        .filter(|_| !app.launcher_popup)
+    {
         let label = app.t_args(
             "home-launcher-update-short",
             &[("version", available.version.to_string())],
@@ -272,10 +311,11 @@ fn update_state(app: &mut App, ui: &mut egui::Ui) {
             app.launcher_popup = true;
         }
     }
-    if app.self_update_ready.is_some() && !app.restart_popup {
-        if theme::button(ui, app.t("update-restart-now")).clicked() {
-            app.restart_popup = true;
-        }
+    if app.self_update_ready.is_some()
+        && !app.restart_popup
+        && theme::button(ui, app.t("update-restart-now")).clicked()
+    {
+        app.restart_popup = true;
     }
     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
         let check = app.t("updates-check-now");
@@ -466,11 +506,7 @@ fn play_button(ui: &mut egui::Ui, width: f32, label: &str, enabled: bool) -> egu
         theme::TEXT_DIM
     };
     let galley = theme::one_line(painter, label, theme::bold(14.0), colour, width - 16.0);
-    painter.galley(
-        rect.center() - galley.size() / 2.0 + nudge,
-        galley,
-        colour,
-    );
+    painter.galley(rect.center() - galley.size() / 2.0 + nudge, galley, colour);
     response
 }
 
@@ -500,13 +536,6 @@ fn playtime_text(app: &App) -> String {
             ("minutes", minutes.to_string()),
         ],
     )
-}
-
-fn channel_key(channel: recof_core::manifest::Channel) -> &'static str {
-    match channel {
-        recof_core::manifest::Channel::Stable => "channel-stable",
-        recof_core::manifest::Channel::Beta => "channel-beta",
-    }
 }
 
 fn start_game(app: &mut App, ctx: &egui::Context, install_root: &std::path::Path) {

@@ -24,8 +24,6 @@ The text is set in Tahoma, read at run time from the copy Windows keeps in its f
 
 ## Pictures
 
-The sidebar's pictures are icons from the Tango Desktop Project's icon theme, tango-icon-theme 0.8.90 (https://tango.freedesktop.org), unmodified, which its authors released into the public domain. The files and the theme's own `COPYING` are in `crates/recof-launcher/assets/tango`. The trophy beside them was drawn for the launcher in the Tango style and palette, since the theme has none, and is under the launcher's licence.
-
 ## Everything else
 
 ReCoF Launcher is MIT licensed and is the work of caixax. It is a separate project from ReCoF itself, and it has no relationship with Team Psykskallar, with Valve or with `CoFLaunchApp.exe`.

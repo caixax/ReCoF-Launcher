@@ -58,9 +58,6 @@ pub const TEXT: Color32 = rgb(0xdc, 0xdc, 0xdc);
 /// Captions, help text, anything secondary.
 pub const TEXT_DIM: Color32 = rgb(0x9e, 0x9e, 0x9e);
 
-/// The small capitals over a figure.
-pub const LABEL: Color32 = rgb(0xab, 0xab, 0xab);
-
 /// What is selected: the page in the sidebar, the open tab.
 pub const TEXT_SELECTED: Color32 = rgb(0xc4, 0xb5, 0x50);
 
@@ -544,17 +541,6 @@ pub fn tabbed(
     }
     ui.painter().set(slot, Shape::Vec(shapes));
     clicked
-}
-
-/// Text laid out on one line with room between the letters.
-pub fn spaced(
-    painter: &Painter,
-    text: &str,
-    font: FontId,
-    color: Color32,
-    spacing: f32,
-) -> Arc<Galley> {
-    spaced_cut(painter, text, font, color, spacing, f32::INFINITY)
 }
 
 /// Letter spaced text cut to one line of at most `width`.
