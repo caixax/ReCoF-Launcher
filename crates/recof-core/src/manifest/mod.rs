@@ -6,8 +6,9 @@ pub mod verify;
 
 pub use keys::{TrustedKey, TRUSTED_KEYS};
 pub use schema::{
-    Archive, Channel, Manifest, ManifestFile, Product, LAUNCHER_MANIFEST_NAME, MANIFEST_NAME,
-    SCHEMA_VERSION, SIGNATURE_SUFFIX,
+    launcher_manifest_name, Archive, Channel, Manifest, ManifestFile, Product,
+    LAUNCHER_LINUX_MANIFEST_NAME, LAUNCHER_MANIFEST_NAME, MANIFEST_NAME, SCHEMA_VERSION,
+    SIGNATURE_SUFFIX,
 };
 pub use verify::{
     check_asset_digest, check_manifest, check_target_build, safe_relative_path, verify_archive,

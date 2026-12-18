@@ -54,3 +54,101 @@ jobs:
           name: ReCoF-Launcher-unsigned
           path: target/x86_64-pc-windows-msvc/release/ReCoF-Launcher.exe
           if-no-files-found: error
+
+  # The Linux launcher, built and tested on the three families the
+  # install script knows: Arch, Fedora and Debian. Each job also runs the
+  # install script for real, against a release signed with a throwaway
+  # key, as an ordinary user: install, a tampered manifest refused,
+  # uninstall.
+  linux:
+    name: Build and test (Linux, ${{ matrix.distro }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: Arch
+            image: archlinux:latest
+            family: arch
+          - distro: Fedora
+            image: fedora:latest
+            family: fedora
+          - distro: Debian
+            image: debian:stable
+            family: debian
+    steps:
+      - name: System packages
+        run: |
+          case "${{ matrix.family }}" in
+            arch) pacman -Syu --noconfirm --needed base-devel curl git openssl shellcheck ;;
+            fedora) dnf install -y gcc curl git openssl shadow-utils util-linux findutils tar ShellCheck ;;
+            debian) apt-get update && apt-get install -y --no-install-recommends build-essential curl git openssl ca-certificates shellcheck ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.family }}
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace
+
+      - name: Release build
+        run: cargo build --release --package recof-launcher
+
+      - name: Install script, shellcheck
+        run: shellcheck -S warning installer/install.sh
+
+      - name: Install script, a signed test release
+        run: |
+          cargo run --package xtask -- keygen --id ci-test --out target/ci-key
+          cargo run --package xtask -- pack-launcher \
+            --exe target/release/ReCoF-Launcher \
+            --version 0.0.1-beta.1 --channel beta --os linux \
+            --key target/ci-key/ci-test.secret.key --key-id ci-test \
+            --out target/ci-release
+          mkdir -p /tmp/ci
+          cp target/ci-release/recof-launcher-linux-manifest.json* /tmp/ci/
+          cp target/release/ReCoF-Launcher /tmp/ci/ReCoF-Launcher-linux-x86_64
+          cp crates/recof-launcher/assets/artwork/icon.png /tmp/ci/recof-launcher.png
+          cp installer/install.sh /tmp/install.sh
+          cp target/ci-key/ci-test.public.key /tmp/ci-key.pub
+          chmod -R a+rX /tmp/ci /tmp/install.sh /tmp/ci-key.pub
+          useradd -m tester
+
+      - name: Install script, detection
+        run: |
+          su tester -c 'bash /tmp/install.sh --dry-run --no-steam' | tee /tmp/detect.log
+          grep -q "(${{ matrix.family }})" /tmp/detect.log
+
+      - name: Install script, install and uninstall
+        run: |
+          KEY="$(cat /tmp/ci-key.pub)"
+          su tester -c "bash /tmp/install.sh --from /tmp/ci --public-key $KEY --no-steam --yes"
+          su tester -c 'test -x ~/.local/share/recof-launcher/ReCoF-Launcher'
+          su tester -c 'test -L ~/.local/bin/recof-launcher'
+          su tester -c 'test -f ~/.local/share/applications/recof-launcher.desktop'
+          su tester -c 'test -f ~/.local/share/icons/hicolor/64x64/apps/recof-launcher.png'
+
+          # A manifest changed after signing must be refused.
+          mkdir -p /tmp/bad && cp /tmp/ci/* /tmp/bad/
+          sed -i 's/0.0.1-beta.1/0.0.2-beta.1/' /tmp/bad/recof-launcher-linux-manifest.json
+          chmod -R a+rX /tmp/bad
+          if su tester -c "bash /tmp/install.sh --from /tmp/bad --public-key $KEY --no-steam --yes"; then
+            echo "a tampered manifest was accepted"; exit 1
+          fi
+
+          su tester -c 'bash /tmp/install.sh --uninstall'
+          su tester -c 'test ! -e ~/.local/share/recof-launcher'
+          su tester -c 'test ! -e ~/.local/bin/recof-launcher'

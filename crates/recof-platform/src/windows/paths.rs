@@ -8,12 +8,17 @@ use std::path::PathBuf;
 use windows::core::GUID;
 use windows::Win32::Foundation::S_OK;
 use windows::Win32::UI::Shell::{
-    FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86,
-    FOLDERID_Programs, FOLDERID_RoamingAppData, FOLDERID_Windows, SHGetKnownFolderPath,
-    KF_FLAG_DEFAULT,
+    FOLDERID_Desktop, FOLDERID_LocalAppData, FOLDERID_Profile, FOLDERID_ProgramFiles,
+    FOLDERID_ProgramFilesX86, FOLDERID_Programs, FOLDERID_RoamingAppData, FOLDERID_Windows,
+    SHGetKnownFolderPath, KF_FLAG_DEFAULT,
 };
 
 use crate::{PlatformError, Result};
+
+/// The user's profile folder, `%USERPROFILE%`.
+pub fn home_dir() -> Result<PathBuf> {
+    known_folder(&FOLDERID_Profile, "FOLDERID_Profile")
+}
 
 /// `%LOCALAPPDATA%`, where the launcher keeps settings, logs, backups, cache
 /// and the version store.

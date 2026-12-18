@@ -1001,13 +1001,32 @@ fn shortcuts(app: &mut App, ui: &mut egui::Ui, install_root: &std::path::Path) {
             ui.add_enabled_ui(!app.worker.is_busy(), |ui| {
                 let label = format!("{}  {}", app.t("shortcut-steam"), user.id);
                 if theme::button(ui, label).clicked() {
+                    // Where the game needs Proton (Linux), Steam starts the
+                    // launcher with --play, a native program it runs as it
+                    // is (also in the Steam Deck's Game Mode), and the
+                    // launcher starts the game through Proton.
+                    let launcher = std::env::current_exe().ok();
+                    let (exe, start_dir, launch_options) = match launcher {
+                        Some(exe) if recof_platform::GAME_NEEDS_PROTON => {
+                            let dir = exe
+                                .parent()
+                                .map(std::path::Path::to_path_buf)
+                                .unwrap_or_default();
+                            (exe, dir, "--play".to_owned())
+                        }
+                        _ => (
+                            install_root.join(recof_core::consts::GAME_EXE),
+                            install_root.to_path_buf(),
+                            arguments.clone(),
+                        ),
+                    };
                     app.worker.send(Job::AddToSteam {
                         user: Box::new(user.clone()),
                         entry: Box::new(recof_core::steam::shortcuts::ShortcutEntry {
                             app_name: "ReCoF".to_owned(),
-                            exe: install_root.join(recof_core::consts::GAME_EXE),
-                            start_dir: install_root.to_path_buf(),
-                            launch_options: arguments.clone(),
+                            exe,
+                            start_dir,
+                            launch_options,
                             icon: String::new(),
                         }),
                         stamp: crate::now_stamp(),

@@ -39,6 +39,15 @@ pub struct LaunchSettings {
     /// The last server joined from the launcher, offered again next time.
     /// Never part of a normal launch.
     pub last_server: String,
+    /// Linux: the Proton build to start the game with, by the name Steam
+    /// shows. Empty means the recommended one that is installed.
+    pub proton: String,
+    /// Linux: `KEY=VALUE` pairs added to the game's environment.
+    pub proton_env: String,
+    /// Linux: Proton writes its log (`steam-223710.log`) into its folder.
+    pub proton_log: bool,
+    /// Linux: Discord's Rich Presence through the bridge GE-Proton carries.
+    pub discord_bridge: bool,
 }
 
 /// How the launcher looks.

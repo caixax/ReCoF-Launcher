@@ -16,8 +16,87 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # The Linux launcher, built on Ubuntu 22.04: the binary needs the glibc
+  # of the system it was built on or newer, and 2.35 is older than every
+  # supported distribution's (Debian 11, with 2.31, no longer installs its
+  # own packages cleanly). Signed here, published by the job below together
+  # with the Windows files.
+  linux:
+    name: Build (Linux)
+    runs-on: ubuntu-latest
+    container: ubuntu:22.04
+    steps:
+      - name: System packages
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates
+
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tests
+        run: cargo test --workspace
+
+      - name: Release build
+        env:
+          RECOF_ACHIEVEMENT_KEY: ${{ secrets.RECOF_ACHIEVEMENT_KEY }}
+        run: cargo build --release --package recof-launcher
+
+      - name: Version from the tag
+        id: version
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          case "$tag" in v*) ;; *) tag="${{ inputs.tag }}" ;; esac
+          version="${tag#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in
+            *-*) echo "channel=beta" >> "$GITHUB_OUTPUT" ;;
+            *) echo "channel=stable" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Pack and sign
+        env:
+          RECOF_LAUNCHER_SIGNING_KEY: ${{ secrets.RECOF_LAUNCHER_SIGNING_KEY }}
+        run: >
+          cargo run --package xtask --
+          pack-launcher
+          --exe target/release/ReCoF-Launcher
+          --version ${{ steps.version.outputs.version }}
+          --channel ${{ steps.version.outputs.channel }}
+          --os linux
+          --out dist
+
+      # What install.sh downloads: the launcher as one file and its icon,
+      # both listed with their SHA-256 in the signed manifest, and the
+      # script itself.
+      - name: Files for the install script
+        run: |
+          cp target/release/ReCoF-Launcher dist/ReCoF-Launcher-linux-x86_64
+          cp crates/recof-launcher/assets/artwork/icon.png dist/recof-launcher.png
+          cp installer/install.sh dist/install.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-release
+          path: |
+            dist/recof-launcher-linux-${{ steps.version.outputs.version }}.zip
+            dist/recof-launcher-linux-manifest.json
+            dist/recof-launcher-linux-manifest.json.sig
+            dist/ReCoF-Launcher-linux-x86_64
+            dist/recof-launcher.png
+            dist/install.sh
+          if-no-files-found: error
+
   release:
     name: Build and publish
+    needs: linux
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -104,6 +183,11 @@ jobs:
           "ReCoF-Launcher.exe: $size bytes ($([math]::Round($size/1MB,2)) MiB)" |
             Tee-Object -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-release
+          path: dist-linux
+
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
@@ -114,6 +198,7 @@ jobs:
             dist/recof-launcher-${{ steps.version.outputs.version }}.zip
             dist/recof-launcher-manifest.json
             dist/recof-launcher-manifest.json.sig
+            dist-linux/*
           body: |
             ## Downloads
 
@@ -123,4 +208,14 @@ jobs:
             Either one updates itself from here. `recof-launcher-${{ steps.version.outputs.version }}.zip`, `recof-launcher-manifest.json` and `recof-launcher-manifest.json.sig` are what the launcher downloads and checks when it does, so you do not need them.
 
             The executables are not code signed yet, so Windows SmartScreen may warn the first time: "More info", then "Run anyway".
+
+            ### Linux
+
+            ```sh
+            curl -fsSL https://github.com/caixax/ReCoF-Launcher/releases/latest/download/install.sh | bash
+            ```
+
+            The script works on Arch, Fedora, Debian and Ubuntu and the distributions based on them, openSUSE, SteamOS and Bazzite. It installs the launcher for your user only, adds it to your applications menu, offers to install Steam if it is missing, and checks this release's signature before anything is installed. Run it again to update by hand, or with `--uninstall` to remove the launcher. The launcher finds Cry of Fear in Steam, makes the ReCoF copy and starts it through Proton (Proton 11.0 recommended; the launcher offers to install it through Steam).
+
+            `ReCoF-Launcher-linux-x86_64` is the same Linux launcher as one file. `recof-launcher-linux-${{ steps.version.outputs.version }}.zip` and `recof-launcher-linux-manifest.json` with its `.sig` are what the Linux launcher updates itself from.
           generate_release_notes: true

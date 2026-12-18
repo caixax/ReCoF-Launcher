@@ -455,3 +455,20 @@ achievements-coop-help = Co-op oyunda kazanıldı
 home-ready = Oynamaya hazır
 home-running = ReCoF çalışıyor
 launch-options-help = Oyunun nasıl başladığı: ekran, ReCoF seçenekleri ve ek argümanlar.
+## Linux: Proton
+
+options-section-proton = Proton
+launch-proton = Proton sürümü
+launch-proton-auto = Otomatik ({ $name })
+launch-proton-recommended = önerilen
+launch-proton-help = Linux'ta ReCoF, Steam'in Windows oyunları için ücretsiz uyumluluk katmanı olan Proton üzerinden çalışır. Önerilen sürüm Proton 11.0'dır. Başlatıcı, el feneri ve dinamik ışıklar için gereken ReCoF'un kendi opengl32.dll dosyasını Proton'a her zaman yükletir.
+launch-proton-refresh = Yeniden ara
+launch-no-proton = Kurulu bir Proton sürümü yok. Proton 11.0'ı Steam ile kurun (ücretsiz) ve tekrar deneyin.
+launch-no-runtime = Bu Proton sürümü, kurulu olmayan bir Steam Linux Runtime gerektiriyor. Steam ile kurun ve tekrar deneyin.
+launch-install-with-steam = Steam ile kur
+launch-proton-log = Proton günlüğü yaz
+launch-proton-log-help = Proton, steam-223710.log dosyasını { $path } içine yazar. Hata bildirimi için faydalı; aksi halde kapalı bırakın.
+launch-discord-bridge = Proton üzerinden Discord durumu
+launch-discord-bridge-help = ReCoF'u Discord durumunuzda gösterir. Gereken köprü yalnızca GE-Proton ve Proton-CachyOS'ta var.
+launch-proton-env = Ek ortam
+launch-proton-env-help = Boşlukla ayrılmış ANAHTAR=DEĞER çiftleri, oyunun ortamına eklenir. Test için.

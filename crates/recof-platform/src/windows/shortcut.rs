@@ -25,6 +25,11 @@ pub struct Shortcut<'a> {
     pub description: &'a str,
 }
 
+/// The file name a shortcut called `name` gets.
+pub fn shortcut_file_name(name: &str) -> String {
+    format!("{name}.lnk")
+}
+
 /// Creates or replaces a shortcut.
 pub fn create_shortcut(shortcut: &Shortcut<'_>) -> Result<()> {
     if let Some(parent) = shortcut.link_path.parent() {

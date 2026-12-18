@@ -16,8 +16,18 @@ use crate::store::StoredVersion;
 use crate::version::Version;
 use crate::{Error, Result};
 
-/// Name of the launcher executable inside its release archive.
+/// Name of the Windows launcher executable inside its release archive.
 pub const LAUNCHER_EXE: &str = "ReCoF-Launcher.exe";
+
+/// Name of the launcher executable inside its release archive, for an
+/// operating system (`std::env::consts::OS`).
+pub fn launcher_exe(os: &str) -> &'static str {
+    if os == "windows" {
+        LAUNCHER_EXE
+    } else {
+        "ReCoF-Launcher"
+    }
+}
 
 /// What a launcher release says about itself, once it is in the store.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,7 +53,7 @@ pub fn pending(stored: &StoredVersion) -> Result<PendingLauncher> {
     // release that lists it differently working.
     let entry = stored
         .manifest
-        .file(LAUNCHER_EXE)
+        .file(launcher_exe(std::env::consts::OS))
         .or_else(|| {
             stored
                 .manifest
@@ -51,7 +61,7 @@ pub fn pending(stored: &StoredVersion) -> Result<PendingLauncher> {
                 .iter()
                 .find(|file| file.path.to_lowercase().ends_with(".exe"))
         })
-        .ok_or_else(|| Error::MissingAsset(LAUNCHER_EXE.to_owned()))?;
+        .ok_or_else(|| Error::MissingAsset(launcher_exe(std::env::consts::OS).to_owned()))?;
 
     let relative =
         safe_relative_path(&entry.path).ok_or_else(|| Error::MissingAsset(entry.path.clone()))?;
@@ -87,6 +97,8 @@ pub fn apply(new_executable: &Path) -> Result<()> {
         "replacing this executable with {}",
         new_executable.display()
     );
+    // A file unpacked from the zip has no execute bit on Linux.
+    recof_platform::make_executable(new_executable)?;
     self_replace::self_replace(new_executable).map_err(|error| Error::io(new_executable, error))?;
     Ok(())
 }
@@ -142,7 +154,7 @@ mod tests {
 
     fn exe_entry() -> ManifestFile {
         ManifestFile {
-            path: LAUNCHER_EXE.to_owned(),
+            path: launcher_exe(std::env::consts::OS).to_owned(),
             size: 4,
             sha256: sha256_bytes(b"exe!"),
             copy_of: None,
@@ -153,12 +165,19 @@ mod tests {
     fn the_executable_is_found_inside_a_stored_launcher_release() {
         let dir = scratch("found");
         std::fs::create_dir_all(dir.join("files")).unwrap();
-        std::fs::write(dir.join("files").join(LAUNCHER_EXE), b"exe!").unwrap();
+        std::fs::write(
+            dir.join("files").join(launcher_exe(std::env::consts::OS)),
+            b"exe!",
+        )
+        .unwrap();
 
         let release = stored(Product::RecofLauncher, vec![exe_entry()], dir.clone());
         let found = pending(&release).unwrap();
         assert_eq!(found.version, Version::parse("0.2.0").unwrap());
-        assert_eq!(found.executable, dir.join("files").join(LAUNCHER_EXE));
+        assert_eq!(
+            found.executable,
+            dir.join("files").join(launcher_exe(std::env::consts::OS))
+        );
 
         std::fs::remove_dir_all(&dir).unwrap();
     }

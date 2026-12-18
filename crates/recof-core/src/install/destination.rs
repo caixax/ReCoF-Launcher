@@ -206,6 +206,29 @@ pub fn suggest(
 mod tests {
     use super::*;
 
+    /// A Windows path as written in these tests, or on other systems the
+    /// same path under a folder named after the drive (`C:\Steam` becomes
+    /// `/C/Steam`), so the rules are tested with absolute paths everywhere.
+    fn abs(windows: &str) -> PathBuf {
+        if cfg!(windows) {
+            return PathBuf::from(windows);
+        }
+        let unix = windows.replace('\\', "/");
+        match unix.split_once(":/") {
+            Some((drive, rest)) => PathBuf::from(format!("/{drive}/{rest}")),
+            None => PathBuf::from(unix),
+        }
+    }
+
+    /// The root of a drive, or of the file system.
+    fn drive_root() -> PathBuf {
+        if cfg!(windows) {
+            PathBuf::from(r"D:\")
+        } else {
+            PathBuf::from("/")
+        }
+    }
+
     fn scratch(name: &str) -> PathBuf {
         let path = std::env::temp_dir()
             .join("recof-destination-tests")
@@ -226,23 +249,19 @@ mod tests {
 
     #[test]
     fn a_folder_inside_the_steam_client_is_refused() {
-        let steam = Path::new(r"C:\Steam");
-        let problem = validate(
-            Path::new(r"C:\Steam\ReCoF"),
-            Some(&layout(steam, &[])),
-            None,
-        )
-        .unwrap_err();
+        let steam = &abs(r"C:\Steam");
+        let problem =
+            validate(&abs(r"C:\Steam\ReCoF"), Some(&layout(steam, &[])), None).unwrap_err();
         assert!(matches!(problem, DestinationProblem::InsideSteam(_)));
         assert_eq!(problem.message_id(), "dest-inside-steam");
     }
 
     #[test]
     fn a_folder_inside_steamapps_is_refused() {
-        let steam = Path::new(r"C:\Steam");
-        let library = Path::new(r"I:\SteamLibrary");
+        let steam = &abs(r"C:\Steam");
+        let library = &abs(r"I:\SteamLibrary");
         let problem = validate(
-            Path::new(r"I:\SteamLibrary\steamapps\common\ReCoF"),
+            &abs(r"I:\SteamLibrary\steamapps\common\ReCoF"),
             Some(&layout(steam, &[library])),
             None,
         )
@@ -252,10 +271,10 @@ mod tests {
 
     #[test]
     fn a_folder_beside_steamapps_in_a_library_is_fine() {
-        let steam = Path::new(r"C:\Steam");
-        let library = Path::new(r"I:\SteamLibrary");
+        let steam = &abs(r"C:\Steam");
+        let library = &abs(r"I:\SteamLibrary");
         assert!(validate(
-            Path::new(r"I:\SteamLibrary\ReCoF"),
+            &abs(r"I:\SteamLibrary\ReCoF"),
             Some(&layout(steam, &[library])),
             None,
         )
@@ -277,14 +296,14 @@ mod tests {
 
     #[test]
     fn the_vanilla_install_itself_is_refused_both_ways() {
-        let vanilla = Path::new(r"I:\SteamLibrary\steamapps\common\Cry of Fear");
+        let vanilla = &abs(r"I:\SteamLibrary\steamapps\common\Cry of Fear");
         assert!(matches!(
             validate(vanilla, None, Some(vanilla)).unwrap_err(),
             DestinationProblem::IsVanilla(_)
         ));
         assert!(matches!(
             validate(
-                Path::new(r"I:\SteamLibrary\steamapps\common\Cry of Fear\copy"),
+                &abs(r"I:\SteamLibrary\steamapps\common\Cry of Fear\copy"),
                 None,
                 Some(vanilla),
             )
@@ -293,7 +312,7 @@ mod tests {
         ));
         // A parent of the vanilla install would swallow it too.
         assert!(matches!(
-            validate(Path::new(r"I:\SteamLibrary"), None, Some(vanilla)).unwrap_err(),
+            validate(&abs(r"I:\SteamLibrary"), None, Some(vanilla)).unwrap_err(),
             DestinationProblem::IsVanilla(_)
         ));
     }
@@ -301,7 +320,7 @@ mod tests {
     #[test]
     fn a_drive_root_is_refused() {
         assert!(matches!(
-            validate(Path::new(r"D:\"), None, None).unwrap_err(),
+            validate(&drive_root(), None, None).unwrap_err(),
             DestinationProblem::DriveRoot(_)
         ));
     }
@@ -369,16 +388,16 @@ mod tests {
 
     #[test]
     fn the_suggestion_prefers_the_library_holding_the_game() {
-        let steam = PathBuf::from(r"C:\Steam");
-        let library = PathBuf::from(r"I:\SteamLibrary");
-        let other = PathBuf::from(r"E:\Games");
-        let vanilla = library.join(r"steamapps\common\Cry of Fear");
+        let steam = abs(r"C:\Steam");
+        let library = abs(r"I:\SteamLibrary");
+        let other = abs(r"E:\Games");
+        let vanilla = library.join("steamapps").join("common").join("Cry of Fear");
 
         let layout = SteamLayout {
             steam_path: steam.clone(),
             libraries: vec![steam, other, library.clone()],
         };
-        let suggested = suggest(Some(&layout), Some(&vanilla), Path::new(r"C:\Users\x"));
+        let suggested = suggest(Some(&layout), Some(&vanilla), &abs(r"C:\Users\x"));
         assert_eq!(suggested, Some(library.join("ReCoF")));
     }
 
@@ -389,14 +408,14 @@ mod tests {
         let steam = recof_platform::protected_dirs()
             .first()
             .cloned()
-            .unwrap_or_else(|| PathBuf::from(r"C:\Program Files (x86)"))
+            .unwrap_or_else(|| abs(r"C:\Program Files (x86)"))
             .join("Steam");
         let layout = SteamLayout {
             steam_path: steam.clone(),
             libraries: vec![steam.clone()],
         };
-        let vanilla = steam.join(r"steamapps\common\Cry of Fear");
-        let home = PathBuf::from(r"C:\Users\x");
+        let vanilla = steam.join("steamapps").join("common").join("Cry of Fear");
+        let home = abs(r"C:\Users\x");
 
         let suggested = suggest(Some(&layout), Some(&vanilla), &home);
         assert_eq!(suggested, Some(home.join("Games").join("ReCoF")));
@@ -404,7 +423,7 @@ mod tests {
 
     #[test]
     fn with_no_steam_at_all_the_user_profile_is_suggested() {
-        let home = PathBuf::from(r"D:\Users\x");
+        let home = abs(r"D:\Users\x");
         assert_eq!(
             suggest(None, None, &home),
             Some(home.join("Games").join("ReCoF"))

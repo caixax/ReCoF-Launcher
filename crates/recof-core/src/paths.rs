@@ -63,6 +63,23 @@ impl AppPaths {
         self.root.join("theme")
     }
 
+    /// Linux: Proton's `STEAM_COMPAT_DATA_PATH`, which holds the Wine
+    /// prefix (`pfx`) the game runs in.
+    pub fn proton_dir(&self) -> PathBuf {
+        self.root.join("proton")
+    }
+
+    /// Linux: the game's `%APPDATA%` inside the Wine prefix.
+    pub fn proton_roaming_app_data(&self) -> PathBuf {
+        self.proton_dir()
+            .join("pfx")
+            .join("drive_c")
+            .join("users")
+            .join("steamuser")
+            .join("AppData")
+            .join("Roaming")
+    }
+
     /// Where a download is written before it is verified.
     pub fn downloads_dir(&self) -> PathBuf {
         self.cache_dir().join("downloads")

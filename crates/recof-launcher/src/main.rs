@@ -35,7 +35,10 @@ fn main() -> eframe::Result<()> {
         .with_min_inner_size([860.0, 580.0])
         .with_title(consts::APP_DISPLAY_NAME)
         // The launcher draws its own title bar and frame (chrome.rs).
-        .with_decorations(false);
+        .with_decorations(false)
+        // On Linux the desktop matches the window to its menu entry,
+        // recof-launcher.desktop, by this id (Wayland) or class (X11).
+        .with_app_id("recof-launcher");
     if let Ok(paths) = AppPaths::discover() {
         if let Err(error) = art::prepare(&paths.theme_dir()) {
             log::warn!("the theme folder could not be prepared: {error}");

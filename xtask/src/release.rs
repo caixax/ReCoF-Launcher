@@ -26,9 +26,6 @@ const KEYS_DIR: &str = "keys";
 /// The environment variable CI puts the key in.
 const KEY_ENV: &str = "RECOF_LAUNCHER_SIGNING_KEY";
 
-/// Name of the launcher executable inside its release archive.
-const LAUNCHER_EXE: &str = "ReCoF-Launcher.exe";
-
 /// Files a release must never contain, whatever is in the folder: Valve's
 /// redistributables, which are not ours to ship.
 ///
@@ -158,17 +155,35 @@ pub fn pack_launcher(args: &[String], root: &Path) -> Result<(), String> {
     let version = parse_version(&require(args, "--version")?)?;
     let channel = parse_channel(args)?;
     let out = root.join(value_of(args, "--out").unwrap_or_else(|| "dist".to_owned()));
+    // `--os linux` packs the Linux launcher: its own archive and manifest
+    // names beside the Windows ones, which every installed launcher
+    // already looks for.
+    let os = value_of(args, "--os").unwrap_or_else(|| "windows".to_owned());
+    if os != "windows" && os != "linux" {
+        return Err(format!("--os must be windows or linux, not {os}"));
+    }
+    let linux = os == "linux";
 
-    // A staging folder holding the one file, so the packer below is the
-    // same for both products.
+    // A staging folder holding the launcher (and, for Linux, the icon its
+    // menu entry uses), so the packer below is the same for both products.
     let staging = out.join("launcher-staging");
     let _ = std::fs::remove_dir_all(&staging);
     std::fs::create_dir_all(&staging).map_err(|error| format!("{}: {error}", staging.display()))?;
-    std::fs::copy(&exe, staging.join(LAUNCHER_EXE))
+    let exe_name = recof_core::update::selfupdate::launcher_exe(&os);
+    std::fs::copy(&exe, staging.join(exe_name))
         .map_err(|error| format!("{}: {error}", exe.display()))?;
+    if linux {
+        let icon = root.join("crates/recof-launcher/assets/artwork/icon.png");
+        std::fs::copy(&icon, staging.join(LINUX_ICON))
+            .map_err(|error| format!("{}: {error}", icon.display()))?;
+    }
 
     let files = collect(&staging)?;
-    let archive_name = format!("recof-launcher-{version}.zip");
+    let archive_name = if linux {
+        format!("recof-launcher-linux-{version}.zip")
+    } else {
+        format!("recof-launcher-{version}.zip")
+    };
 
     let outcome = pack(
         &staging,
@@ -188,8 +203,27 @@ pub fn pack_launcher(args: &[String], root: &Path) -> Result<(), String> {
     );
 
     let _ = std::fs::remove_dir_all(&staging);
-    outcome
+    outcome?;
+
+    // The packer writes the Windows manifest name; the Linux one is the
+    // same bytes under its own name, and the signature does not cover the
+    // name.
+    if linux {
+        for suffix in ["", SIGNATURE_SUFFIX] {
+            let from = out.join(format!("{LAUNCHER_MANIFEST_NAME}{suffix}"));
+            let to = out.join(format!(
+                "{}{suffix}",
+                recof_core::manifest::LAUNCHER_LINUX_MANIFEST_NAME
+            ));
+            std::fs::rename(&from, &to).map_err(|error| format!("{}: {error}", from.display()))?;
+            println!("{}", to.display());
+        }
+    }
+    Ok(())
 }
+
+/// The icon the Linux launcher's menu entry uses, beside it in its archive.
+const LINUX_ICON: &str = "recof-launcher.png";
 
 /// Builds the NSIS installer for the launcher.
 ///

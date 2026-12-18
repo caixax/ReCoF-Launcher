@@ -21,10 +21,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-use crate::manifest::{
-    self, Channel, Product, VerifiedManifest, LAUNCHER_MANIFEST_NAME, MANIFEST_NAME,
-    SIGNATURE_SUFFIX,
-};
+use crate::manifest::{self, Channel, Product, VerifiedManifest, MANIFEST_NAME, SIGNATURE_SUFFIX};
 use crate::net::{self, DownloadOutcome, DownloadProgress, GithubClient, NetError, Release};
 use crate::store::{StoredVersion, VersionStore};
 use crate::version::Version;
@@ -60,7 +57,7 @@ impl Available {
 pub fn manifest_name(product: Product) -> &'static str {
     match product {
         Product::Recof => MANIFEST_NAME,
-        Product::RecofLauncher => LAUNCHER_MANIFEST_NAME,
+        Product::RecofLauncher => manifest::launcher_manifest_name(std::env::consts::OS),
     }
 }
 
@@ -381,8 +378,16 @@ mod tests {
     fn each_product_looks_for_its_own_manifest() {
         assert_eq!(manifest_name(Product::Recof), "recof-manifest.json");
         assert_eq!(
-            manifest_name(Product::RecofLauncher),
+            manifest::launcher_manifest_name("windows"),
             "recof-launcher-manifest.json"
+        );
+        assert_eq!(
+            manifest::launcher_manifest_name("linux"),
+            "recof-launcher-linux-manifest.json"
+        );
+        assert_eq!(
+            manifest_name(Product::RecofLauncher),
+            manifest::launcher_manifest_name(std::env::consts::OS)
         );
     }
 

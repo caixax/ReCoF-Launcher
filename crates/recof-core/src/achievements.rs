@@ -294,11 +294,15 @@ pub fn read_file(path: &Path, steamid: &str, key: Option<&Key>) -> Status {
     }
 }
 
-/// Where the game keeps the files: `%APPDATA%\ReCoF\achievements`.
+/// Where the game keeps the files: `%APPDATA%\ReCoF\achievements`, which
+/// on Linux is inside the Wine prefix the launcher runs the game in.
 pub fn files_dir() -> crate::Result<PathBuf> {
-    Ok(recof_platform::roaming_app_data()?
-        .join("ReCoF")
-        .join("achievements"))
+    let roaming = if recof_platform::GAME_NEEDS_PROTON {
+        crate::paths::AppPaths::discover()?.proton_roaming_app_data()
+    } else {
+        recof_platform::roaming_app_data()?
+    };
+    Ok(roaming.join("ReCoF").join("achievements"))
 }
 
 /// One account's file, checked.

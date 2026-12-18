@@ -62,8 +62,20 @@ fn process_is_alive(pid: u32) -> bool {
 /// Arguments are passed as a list and quoted by the standard library, so a
 /// path with a space cannot turn into two arguments.
 pub fn spawn(program: &Path, args: &[String], working_dir: &Path) -> Result<u32> {
+    spawn_with_env(program, args, &[], working_dir)
+}
+
+/// Starts a program with extra environment variables, without waiting for
+/// it. The variables are added to the launcher's own environment.
+pub fn spawn_with_env(
+    program: &Path,
+    args: &[String],
+    env: &[(String, String)],
+    working_dir: &Path,
+) -> Result<u32> {
     let child = std::process::Command::new(program)
         .args(args)
+        .envs(env.iter().map(|(key, value)| (key, value)))
         .current_dir(working_dir)
         .spawn()
         .map_err(|error| PlatformError::Api {
@@ -71,6 +83,11 @@ pub fn spawn(program: &Path, args: &[String], working_dir: &Path) -> Result<u32>
             detail: format!("{}: {error}", program.display()),
         })?;
     Ok(child.id())
+}
+
+/// Nothing to do: Windows has no execute bit.
+pub fn make_executable(_path: &Path) -> Result<()> {
+    Ok(())
 }
 
 /// Opens a URL, a `steam://` link or a folder with whatever is registered

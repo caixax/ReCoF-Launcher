@@ -345,123 +345,137 @@ fn prepare_destination(app: &mut App) {
 }
 
 fn home_dir() -> PathBuf {
-    std::env::var_os("USERPROFILE")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir)
+    recof_platform::home_dir().unwrap_or_else(|_| std::env::temp_dir())
 }
 
 /// Choosing where the copy goes, with the space check.
 pub fn destination(app: &mut App, ui: &mut egui::Ui) {
     theme::heading(ui, &app.t("install-title"));
 
-    ui.add_space(6.0);
-    ui.label(egui::RichText::new(app.t("install-destination")).font(theme::bold(13.0)));
-    theme::help(ui, &app.t("install-destination-help"));
-
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        let width = ui.available_width() - 120.0;
-        let response = ui.add_sized(
-            [width.max(200.0), 26.0],
-            egui::TextEdit::singleline(&mut app.destination),
-        );
-        changed |= response.changed();
-
-        if theme::button(ui, app.t("button-browse")).clicked() {
-            if let Some(folder) = rfd::FileDialog::new()
-                .set_title(app.t("install-destination"))
-                .pick_folder()
-            {
-                app.destination = folder
-                    .join(destination::DEFAULT_FOLDER_NAME)
-                    .display()
-                    .to_string();
-                changed = true;
-            }
-        }
-    });
-
-    if changed {
-        app.measurement = None;
-        app.measured_for = None;
-    }
-
-    let chosen = PathBuf::from(app.destination.trim());
-    let layout = app
-        .detection
-        .as_ref()
-        .and_then(|detection| detection.steam.as_ref());
-    let game = app.game_path();
-    let problem = if app.destination.trim().is_empty() {
-        None
-    } else {
-        destination::validate(&chosen, layout, game.as_deref()).err()
-    };
-
-    ui.add_space(10.0);
-    if let Some(problem) = &problem {
-        theme::card(ui, |ui| {
+    // Everything above the buttons scrolls, so on a short screen (768
+    // lines and less) the release notes cannot push Back and Install out
+    // of the window.
+    let footer = 56.0;
+    let problem = egui::ScrollArea::vertical()
+        .id_salt("install-destination")
+        .max_height((ui.available_height() - footer).max(120.0))
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(egui::RichText::new(app.t(problem.message_id())).color(theme::BAD));
-        });
-    } else if let Some(measurement) = &app.measurement {
-        let plan = &measurement.plan;
-        theme::card(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(app.t_args(
-                "install-size-line",
-                &[
-                    ("size", format_bytes(measurement.size.bytes_on_disk)),
-                    ("volume", plan.destination_space.volume.clone()),
-                    ("available", format_bytes(plan.destination_space.available)),
-                ],
-            ));
-            theme::help(
-                ui,
-                &app.t_args(
-                    "detect-size",
-                    &[
-                        ("files", measurement.size.files.to_string()),
-                        ("size", format_bytes(measurement.size.bytes)),
-                    ],
-                ),
-            );
-            ui.add_space(4.0);
-            match plan.shortfalls().first() {
-                None => {
-                    ui.label(egui::RichText::new(app.t("install-space-ok")).color(theme::GOOD));
+            ui.add_space(6.0);
+            ui.label(egui::RichText::new(app.t("install-destination")).font(theme::bold(13.0)));
+            theme::help(ui, &app.t("install-destination-help"));
+
+            let mut changed = false;
+            ui.horizontal(|ui| {
+                let width = ui.available_width() - 120.0;
+                let response = ui.add_sized(
+                    [width.max(200.0), 26.0],
+                    egui::TextEdit::singleline(&mut app.destination),
+                );
+                changed |= response.changed();
+
+                if theme::button(ui, app.t("button-browse")).clicked() {
+                    if let Some(folder) = rfd::FileDialog::new()
+                        .set_title(app.t("install-destination"))
+                        .pick_folder()
+                    {
+                        app.destination = folder
+                            .join(destination::DEFAULT_FOLDER_NAME)
+                            .display()
+                            .to_string();
+                        changed = true;
+                    }
                 }
-                Some(shortfall) => {
-                    ui.label(
-                        egui::RichText::new(app.t_args(
-                            "install-space-short",
+            });
+
+            if changed {
+                app.measurement = None;
+                app.measured_for = None;
+            }
+
+            let chosen = PathBuf::from(app.destination.trim());
+            let layout = app
+                .detection
+                .as_ref()
+                .and_then(|detection| detection.steam.as_ref());
+            let game = app.game_path();
+            let problem = if app.destination.trim().is_empty() {
+                None
+            } else {
+                destination::validate(&chosen, layout, game.as_deref()).err()
+            };
+
+            ui.add_space(10.0);
+            if let Some(problem) = &problem {
+                theme::card(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(egui::RichText::new(app.t(problem.message_id())).color(theme::BAD));
+                });
+            } else if let Some(measurement) = &app.measurement {
+                let plan = &measurement.plan;
+                theme::card(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(app.t_args(
+                        "install-size-line",
+                        &[
+                            ("size", format_bytes(measurement.size.bytes_on_disk)),
+                            ("volume", plan.destination_space.volume.clone()),
+                            ("available", format_bytes(plan.destination_space.available)),
+                        ],
+                    ));
+                    theme::help(
+                        ui,
+                        &app.t_args(
+                            "detect-size",
                             &[
-                                ("volume", shortfall.volume.clone()),
-                                ("missing", format_bytes(shortfall.missing())),
+                                ("files", measurement.size.files.to_string()),
+                                ("size", format_bytes(measurement.size.bytes)),
                             ],
-                        ))
-                        .color(theme::BAD),
+                        ),
                     );
-                }
+                    ui.add_space(4.0);
+                    match plan.shortfalls().first() {
+                        None => {
+                            ui.label(
+                                egui::RichText::new(app.t("install-space-ok")).color(theme::GOOD),
+                            );
+                        }
+                        Some(shortfall) => {
+                            ui.label(
+                                egui::RichText::new(app.t_args(
+                                    "install-space-short",
+                                    &[
+                                        ("volume", shortfall.volume.clone()),
+                                        ("missing", format_bytes(shortfall.missing())),
+                                    ],
+                                ))
+                                .color(theme::BAD),
+                            );
+                        }
+                    }
+                    ui.add_space(4.0);
+                    theme::help(ui, &app.t("install-space-explain"));
+                });
+            } else if app.progress.is_some() {
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    theme::help(ui, &app.t("detect-check-title"));
+                });
             }
-            ui.add_space(4.0);
-            theme::help(ui, &app.t("install-space-explain"));
-        });
-    } else if app.progress.is_some() {
-        ui.horizontal(|ui| {
-            ui.spinner();
-            theme::help(ui, &app.t("detect-check-title"));
-        });
-    }
 
-    ui.add_space(8.0);
-    let import_label = app.t("install-offer-import");
-    theme::checkbox(ui, &mut app.import_on_install, import_label);
-    let shortcut_label = app.t("install-offer-shortcuts");
-    theme::checkbox(ui, &mut app.shortcut_on_install, shortcut_label);
+            ui.add_space(8.0);
+            let import_label = app.t("install-offer-import");
+            theme::checkbox(ui, &mut app.import_on_install, import_label);
+            let shortcut_label = app.t("install-offer-shortcuts");
+            theme::checkbox(ui, &mut app.shortcut_on_install, shortcut_label);
 
-    ui.add_space(8.0);
-    release_card(app, ui);
+            ui.add_space(8.0);
+            release_card(app, ui);
+
+            problem
+        })
+        .inner;
 
     ui.add_space(8.0);
     theme::rule(ui);

@@ -1211,14 +1211,31 @@ fn make_shortcut(kind: ShortcutKind, install_root: &Path, arguments: &str, name:
         Err(error) => return failed(error.into()),
     };
 
-    let target = install_root.join(recof_core::consts::GAME_EXE);
-    let link = folder.join(format!("{name}.lnk"));
+    // Where the game needs Proton (Linux), the shortcut starts the
+    // launcher with `--play`, which starts the game through Proton with
+    // the saved options and closes.
+    let (target, arguments, working_dir) = if recof_platform::GAME_NEEDS_PROTON {
+        match std::env::current_exe() {
+            Ok(exe) => {
+                let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+                (exe, "--play".to_owned(), dir)
+            }
+            Err(error) => return failed(recof_core::Error::io("the running executable", error)),
+        }
+    } else {
+        (
+            install_root.join(recof_core::consts::GAME_EXE),
+            arguments.to_owned(),
+            install_root.to_path_buf(),
+        )
+    };
+    let link = folder.join(recof_platform::shortcut_file_name(name));
 
     match recof_platform::create_shortcut(&recof_platform::Shortcut {
         link_path: &link,
         target: &target,
-        working_dir: install_root,
-        arguments,
+        working_dir: &working_dir,
+        arguments: &arguments,
         description: name,
     }) {
         Ok(()) => Event::ShortcutMade,
