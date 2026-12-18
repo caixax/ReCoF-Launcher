@@ -275,6 +275,9 @@ pub struct Measurement {
 #[derive(Default)]
 pub struct UpdateCheck {
     pub recof: Option<Available>,
+    /// The newest ReCoF release on the channel, newer or not: the main
+    /// screen shows what changed in it.
+    pub recof_latest: Option<Available>,
     pub launcher: Option<Available>,
     /// Set when GitHub could not be reached, which is a status line and
     /// not an error.
@@ -875,7 +878,10 @@ fn check_updates(
         channel,
         recof_installed,
     ) {
-        Ok(available) => found.recof = available.filter(Available::is_newer),
+        Ok(available) => {
+            found.recof_latest = available.clone();
+            found.recof = available.filter(Available::is_newer);
+        }
         Err(error) if error.is_only_offline() => {
             log::info!("ReCoF update check: {error}");
             found.offline = true;
