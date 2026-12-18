@@ -391,9 +391,118 @@ fn link(text: &str) -> Option<(&str, &str, usize)> {
     Some((label, url, 1 + close + 2 + end + 1))
 }
 
+/// The parts of release notes that say what changed: each section whose
+/// heading starts with "What changed", with everything under it down to
+/// the next heading of its level or higher. The rest of the notes (the
+/// downloads, how to install, the warnings) is left out.
+///
+/// A section "What changed since X" is kept while X is not older than
+/// the installed version, so someone a few releases behind sees every
+/// step to the new one, and someone who already has it sees the last
+/// step. When no section qualifies the first one is kept, and notes with
+/// no such heading are returned whole.
+pub fn what_changed(body: &str, installed: Option<&crate::version::Version>) -> String {
+    struct Section {
+        since: Option<crate::version::Version>,
+        lines: Vec<String>,
+    }
+
+    let mut sections: Vec<Section> = Vec::new();
+    // The level of the "What changed" heading being collected, if any.
+    let mut open: Option<usize> = None;
+    let mut in_code = false;
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.starts_with("```") {
+            in_code = !in_code;
+        }
+        let level = if in_code {
+            0
+        } else {
+            trimmed.chars().take_while(|c| *c == '#').count()
+        };
+        let is_heading = level > 0 && trimmed[level..].starts_with(' ');
+        if is_heading {
+            let title = trimmed[level..].trim();
+            if title.to_lowercase().starts_with("what changed") {
+                let since = title
+                    .to_lowercase()
+                    .split_once("since")
+                    .and_then(|(_, rest)| rest.split_whitespace().next().map(str::to_owned))
+                    .and_then(|word| {
+                        crate::version::Version::parse(
+                            word.trim_matches(|c: char| !c.is_ascii_alphanumeric()),
+                        )
+                        .ok()
+                    });
+                sections.push(Section {
+                    since,
+                    lines: vec![line.to_owned()],
+                });
+                open = Some(level);
+                continue;
+            }
+            if open.is_some_and(|open| level <= open) {
+                open = None;
+            }
+        }
+        if open.is_some() {
+            if let Some(section) = sections.last_mut() {
+                section.lines.push(line.to_owned());
+            }
+        }
+    }
+
+    if sections.is_empty() {
+        return body.to_owned();
+    }
+    let wanted = |section: &Section| match (installed, &section.since) {
+        (Some(installed), Some(since)) => since >= installed,
+        _ => false,
+    };
+    let mut chosen: Vec<&Section> = sections.iter().filter(|s| wanted(s)).collect();
+    if chosen.is_empty() {
+        chosen.push(&sections[0]);
+    }
+    chosen
+        .iter()
+        .map(|section| section.lines.join("\n").trim_end().to_owned())
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const NOTES: &str = "> [!WARNING]\n> **Test build.**\n\nIntro.\n\n## What changed since 0.2.7-beta.1\n\n- Co-op keys\n\n## What changed since 0.2.6\n\n### Campaigns\n\n- Folders\n\n## Downloads\n\n- zips\n";
+
+    fn version(text: &str) -> crate::version::Version {
+        crate::version::Version::parse(text).unwrap()
+    }
+
+    #[test]
+    fn what_changed_keeps_the_steps_newer_than_what_is_installed() {
+        let one = what_changed(NOTES, Some(&version("0.2.7-beta.1")));
+        assert_eq!(one, "## What changed since 0.2.7-beta.1\n\n- Co-op keys");
+        let both = what_changed(NOTES, Some(&version("0.2.6")));
+        assert!(both.contains("Co-op keys") && both.contains("### Campaigns") && both.contains("Folders"));
+        assert!(!both.contains("Downloads") && !both.contains("Test build") && !both.contains("Intro"));
+    }
+
+    #[test]
+    fn what_changed_keeps_the_last_step_when_up_to_date_or_unknown() {
+        let current = what_changed(NOTES, Some(&version("0.2.7-beta.2")));
+        assert_eq!(current, "## What changed since 0.2.7-beta.1\n\n- Co-op keys");
+        assert_eq!(what_changed(NOTES, None), current);
+    }
+
+    #[test]
+    fn notes_without_the_heading_are_kept_whole() {
+        let plain = "Just some notes.\n\n- a fix";
+        assert_eq!(what_changed(plain, None), plain);
+    }
+
 
     fn text(value: &str) -> Span {
         Span::Text(value.to_owned())

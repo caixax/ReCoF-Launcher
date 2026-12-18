@@ -299,7 +299,12 @@ fn newest_notes(app: &App) -> (String, Option<String>) {
                 "home-changes-title",
                 &[("version", available.version.to_string())],
             ),
-            Some(available.changelog.clone()),
+            // Only the sections that say what changed, and of those the
+            // steps from what is installed (changelog.rs).
+            Some(recof_core::changelog::what_changed(
+                &available.changelog,
+                app.installed.as_ref().map(|state| &state.version),
+            )),
         ),
         None => {
             let version = app
