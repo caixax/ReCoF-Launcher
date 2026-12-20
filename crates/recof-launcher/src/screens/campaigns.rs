@@ -165,6 +165,7 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
         4.0
     };
     let mut remove: Option<String> = None;
+    let mut play: Option<String> = None;
     egui::ScrollArea::vertical()
         .auto_shrink([false, true])
         .max_height((ui.available_height() - reserve).max(120.0))
@@ -213,6 +214,20 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
                                     {
                                         remove = Some(folder.clone());
                                     }
+                                    // Play: ReCoF on the campaign's own menu, for a folder name
+                                    // the engine's command line takes as one word
+                                    let playable = campaign.manifest_path.is_some()
+                                        && recof_core::campaigns::is_plain_folder(folder);
+                                    if first
+                                        && theme::button_enabled(
+                                            ui,
+                                            idle && playable,
+                                            app.t("campaigns-play"),
+                                        )
+                                        .clicked()
+                                    {
+                                        play = Some(folder.clone());
+                                    }
                                 },
                             );
                         }
@@ -237,6 +252,11 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
             }
             theme::help(ui, &text);
         }
+    }
+
+    if let (Some(folder), Some(root)) = (play, install_root.clone()) {
+        let ctx = ui.ctx().clone();
+        crate::screens::home::start_campaign(app, &ctx, &root, &folder);
     }
 
     if let Some(folder) = remove {

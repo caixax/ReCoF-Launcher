@@ -542,6 +542,22 @@ fn start_game(app: &mut App, ctx: &egui::Context, install_root: &std::path::Path
     // A join the user backed out of (cancelling a warning) is not carried
     // into a normal launch.
     app.join_address = None;
+    app.launch_campaign = None;
+    start_game_checked(app, ctx, install_root, false);
+}
+
+/// Starts ReCoF on a campaign's own menu (`+rc_campaign_menu <folder>`,
+/// ReCoF 0.2.7-beta.4 and later), through the same checks as the play
+/// button. A campaign without a menu opens the game's difficulty screen for
+/// it.
+pub fn start_campaign(
+    app: &mut App,
+    ctx: &egui::Context,
+    install_root: &std::path::Path,
+    folder: &str,
+) {
+    app.join_address = None;
+    app.launch_campaign = Some(folder.to_owned());
     start_game_checked(app, ctx, install_root, false);
 }
 
@@ -691,6 +707,12 @@ pub fn start_game_now(app: &mut App, ctx: &egui::Context, install_root: &std::pa
     if let Some(address) = app.join_address.take() {
         log::info!("joining {address}");
         settings.extra_args = format!("{} +connect {address}", settings.extra_args)
+            .trim()
+            .to_owned();
+    }
+    if let Some(folder) = app.launch_campaign.take() {
+        log::info!("starting on the campaign menu of {folder}");
+        settings.extra_args = format!("{} +rc_campaign_menu {folder}", settings.extra_args)
             .trim()
             .to_owned();
     }

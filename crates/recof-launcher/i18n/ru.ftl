@@ -495,6 +495,7 @@ campaigns-no-manifest = Нет файла .custom: игра её не показ
 campaigns-first-map = Первая карта: { $map }
 campaigns-saves = Сохранения: { $count }
 campaigns-by = { $title }, автор: { $author }
+campaigns-play = Играть
 campaigns-remove = Удалить
 campaigns-remove-question = Удалить кампанию из custom/{ $name }? Её папка будет стёрта; сохранения останутся в папке SAVE.
 campaigns-installed = { $name } установлена (файлов: { $count }). Она есть в списке Custom Campaign в игре.

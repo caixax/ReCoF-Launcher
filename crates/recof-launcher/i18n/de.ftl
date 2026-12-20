@@ -496,6 +496,7 @@ campaigns-no-manifest = Keine .custom-Datei: Das Spiel listet sie nicht
 campaigns-first-map = Erste Karte: { $map }
 campaigns-saves = Spielstände: { $count }
 campaigns-by = { $title } von { $author }
+campaigns-play = Spielen
 campaigns-remove = Entfernen
 campaigns-remove-question = Die Kampagne in custom/{ $name } entfernen? Ihr Ordner wird gelöscht; ihre Spielstände bleiben im Ordner SAVE.
 campaigns-installed = { $name } ist installiert ({ $count } Dateien). Sie steht in der Liste Custom Campaign des Spiels.

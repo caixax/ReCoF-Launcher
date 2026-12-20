@@ -331,6 +331,17 @@ pub fn folder_name(raw: &str) -> String {
     }
 }
 
+/// Whether a folder name can go on the engine's command line as one word
+/// (`+rc_campaign_menu <folder>`): letters, digits, `_`, `-` and `.`.
+pub fn is_plain_folder(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 63
+        && !name.contains("..")
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+}
+
 /// Whether a file of a campaign is content the game uses.
 fn is_content(relative: &str) -> bool {
     let lower = relative.to_ascii_lowercase();
@@ -646,6 +657,15 @@ mod tests {
             .join(CUSTOM_DIR)
             .join(".installing-only")
             .exists());
+    }
+
+    #[test]
+    fn plain_folders_for_the_command_line() {
+        assert!(is_plain_folder("rctemplate"));
+        assert!(is_plain_folder("my-camp_2.0"));
+        for bad in ["", "a b", "x;quit", "a+b", "..", "a/b", "\"quoted\""] {
+            assert!(!is_plain_folder(bad), "{bad}");
+        }
     }
 
     #[test]

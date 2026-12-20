@@ -496,6 +496,7 @@ campaigns-no-manifest = Nessun file .custom: il gioco non la mostra
 campaigns-first-map = Prima mappa: { $map }
 campaigns-saves = Salvataggi: { $count }
 campaigns-by = { $title } di { $author }
+campaigns-play = Gioca
 campaigns-remove = Rimuovi
 campaigns-remove-question = Rimuovere la campagna in custom/{ $name }? La sua cartella viene eliminata; i salvataggi restano nella cartella SAVE.
 campaigns-installed = { $name } è installata ({ $count } file). È nella lista Custom Campaign del gioco.

@@ -229,6 +229,9 @@ pub struct App {
     /// The server the next launch joins, set by the join window and
     /// cleared by the play button.
     pub join_address: Option<String>,
+    /// The campaign folder whose own menu the next launch opens
+    /// (`+rc_campaign_menu`), set by Play on the Campaigns page.
+    pub launch_campaign: Option<String>,
     /// The section of the options on the main screen.
     pub options_section: String,
 
@@ -344,6 +347,7 @@ impl App {
             recof_notes_popup: false,
             join_window: None,
             join_address: None,
+            launch_campaign: None,
             options_section: String::new(),
             backups: Vec::new(),
             backups_listed: false,

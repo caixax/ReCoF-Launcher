@@ -496,6 +496,7 @@ campaigns-no-manifest = .custom dosyası yok: oyun onu listelemez
 campaigns-first-map = İlk harita: { $map }
 campaigns-saves = Kayıtlar: { $count }
 campaigns-by = { $title }, yapan: { $author }
+campaigns-play = Oyna
 campaigns-remove = Kaldır
 campaigns-remove-question = custom/{ $name } içindeki kampanya kaldırılsın mı? Klasörü silinir; kayıtları SAVE klasöründe kalır.
 campaigns-installed = { $name } kuruldu ({ $count } dosya). Oyunun Custom Campaign listesinde.

@@ -495,6 +495,7 @@ campaigns-no-manifest = 没有 .custom 文件：游戏不会列出它
 campaigns-first-map = 第一张地图：{ $map }
 campaigns-saves = 存档：{ $count }
 campaigns-by = { $title }，作者 { $author }
+campaigns-play = 开始游戏
 campaigns-remove = 删除
 campaigns-remove-question = 删除 custom/{ $name } 中的战役吗？它的文件夹会被删除；存档保留在 SAVE 文件夹中。
 campaigns-installed = { $name } 已安装（{ $count } 个文件）。它在游戏的 Custom Campaign 列表中。

@@ -497,6 +497,7 @@ campaigns-no-manifest = No .custom file: the game does not list it
 campaigns-first-map = First map: { $map }
 campaigns-saves = Saves: { $count }
 campaigns-by = { $title } by { $author }
+campaigns-play = Play
 campaigns-remove = Remove
 campaigns-remove-question = Remove the campaign in custom/{ $name }? Its folder is deleted; its saves stay in the SAVE folder.
 campaigns-installed = { $name } is installed ({ $count } files). It is in the game's Custom Campaign list.
