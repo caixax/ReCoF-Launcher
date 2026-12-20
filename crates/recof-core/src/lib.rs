@@ -7,6 +7,7 @@
 pub mod achievements;
 pub mod artwork;
 pub mod backup;
+pub mod campaigns;
 pub mod changelog;
 pub mod consts;
 pub mod defender;

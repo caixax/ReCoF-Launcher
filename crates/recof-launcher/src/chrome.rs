@@ -101,6 +101,7 @@ fn has_pages(screen: Screen) -> bool {
         Screen::Home
             | Screen::LaunchOptions
             | Screen::Achievements
+            | Screen::Campaigns
             | Screen::Settings
             | Screen::Maintenance
             | Screen::BugReport
@@ -138,6 +139,7 @@ fn page_tabs(app: &mut App, ui: &mut Ui, rect: Rect, sheet: Rect) {
         ("nav-home", Screen::Home),
         ("nav-options", Screen::LaunchOptions),
         ("nav-achievements", Screen::Achievements),
+        ("nav-campaigns", Screen::Campaigns),
         ("nav-maintain", Screen::Maintenance),
         ("nav-settings", Screen::Settings),
     ];
@@ -205,6 +207,9 @@ fn page_tabs(app: &mut App, ui: &mut Ui, rect: Rect, sheet: Rect) {
             // when the launcher started.
             if screen == Screen::Achievements {
                 crate::screens::achievements::reload(app);
+            }
+            if screen == Screen::Campaigns {
+                crate::screens::campaigns::reload(app);
             }
         }
         left += width;

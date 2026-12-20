@@ -186,6 +186,19 @@ pub enum Job {
     /// Read the list of achievements at `list` and every account's
     /// achievements file, and check them. Only ever reads.
     LoadAchievements { list: PathBuf },
+
+    /// The campaigns of the install (a background read).
+    ListCampaigns { install_root: PathBuf },
+    /// A campaign from a zip into a folder of its own.
+    InstallCampaign {
+        archive: PathBuf,
+        install_root: PathBuf,
+    },
+    /// A campaign folder away.
+    RemoveCampaign {
+        install_root: PathBuf,
+        folder: String,
+    },
 }
 
 /// Where a shortcut goes.
@@ -248,6 +261,12 @@ pub enum Event {
     },
     /// What the achievements list and files hold now.
     Achievements(Box<crate::screens::achievements::Achievements>),
+    /// The campaigns of the install.
+    Campaigns(Vec<recof_core::campaigns::Campaign>),
+    /// A campaign went in.
+    CampaignInstalled(recof_core::campaigns::Installed),
+    /// A campaign folder went away.
+    CampaignRemoved(String),
 
     /// A job failed. The message id is what the user sees; the detail goes
     /// to the log and the bug report.
@@ -416,6 +435,7 @@ fn is_from_background(event: &Event) -> bool {
             | Event::DefenderExcluded(_)
             | Event::DefenderNotExcluded { .. }
             | Event::Achievements(_)
+            | Event::Campaigns(_)
     )
 }
 
@@ -777,6 +797,40 @@ fn run(job: Job, cancel: &Arc<AtomicBool>, emit: &dyn Fn(Event)) {
         Job::LoadAchievements { list } => emit(Event::Achievements(Box::new(
             crate::screens::achievements::load(&list),
         ))),
+
+        Job::ListCampaigns { install_root } => {
+            emit(Event::Campaigns(recof_core::campaigns::list(&install_root)))
+        }
+        Job::InstallCampaign {
+            archive,
+            install_root,
+        } => emit(
+            match recof_core::campaigns::install_zip(&archive, &install_root) {
+                Ok(installed) => {
+                    log::info!(
+                        "campaign {} installed from {}: {} files, {} left out",
+                        installed.folder,
+                        archive.display(),
+                        installed.files,
+                        installed.skipped.len()
+                    );
+                    Event::CampaignInstalled(installed)
+                }
+                Err(error) => failed(error),
+            },
+        ),
+        Job::RemoveCampaign {
+            install_root,
+            folder,
+        } => emit(
+            match recof_core::campaigns::remove(&install_root, &folder) {
+                Ok(()) => {
+                    log::info!("campaign folder {folder} removed");
+                    Event::CampaignRemoved(folder)
+                }
+                Err(error) => failed(error),
+            },
+        ),
     }
 }
 

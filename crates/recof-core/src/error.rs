@@ -59,6 +59,13 @@ pub enum Error {
 
     #[error("the command line would be {length} bytes, more than the engine takes")]
     CommandLineTooLong { length: usize },
+
+    #[error("campaign {name}: {detail}")]
+    Campaign {
+        message_id: &'static str,
+        name: String,
+        detail: String,
+    },
 }
 
 impl Error {
@@ -86,6 +93,7 @@ impl Error {
             Error::Net(inner) => inner.message_id(),
             Error::MissingAsset(_) => "err-bad-manifest",
             Error::CommandLineTooLong { .. } => "err-command-line-too-long",
+            Error::Campaign { message_id, .. } => message_id,
         }
     }
 
@@ -106,6 +114,7 @@ impl Error {
                 ("length", length.to_string()),
                 ("limit", crate::launch::MAX_COMMAND_LINE.to_string()),
             ],
+            Error::Campaign { name, .. } => vec![("name", name.clone())],
             Error::Journal { .. }
             | Error::Interrupted { .. }
             | Error::Verify(_)

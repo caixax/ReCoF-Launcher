@@ -34,6 +34,8 @@ pub enum Screen {
     LaunchOptions,
     /// ReCoF's achievements, read from the game's signed file.
     Achievements,
+    /// The custom campaigns: install from a zip, remove.
+    Campaigns,
     Settings,
     Maintenance,
     BugReport,
@@ -140,6 +142,10 @@ pub enum ConfirmAction {
     /// Linux: ask Steam to install a free tool (a Proton build or the
     /// Steam Linux Runtime it needs), by app id.
     InstallSteamApp(u32),
+    /// Remove a campaign folder from cryoffear/custom.
+    RemoveCampaign {
+        folder: String,
+    },
 }
 
 pub struct App {
@@ -237,6 +243,9 @@ pub struct App {
 
     /// The achievements: what was read last, and the page's choices.
     pub achievements: crate::screens::achievements::AchievementsState,
+
+    /// The custom campaigns: what was read last and the last install.
+    pub campaigns: crate::screens::campaigns::CampaignsState,
 
     /// Linux: the Proton builds Steam has, once they have been looked for.
     pub proton_builds: Option<Vec<recof_core::proton::ProtonBuild>>,
@@ -341,6 +350,7 @@ impl App {
             import_plan: None,
             defender: Default::default(),
             achievements: Default::default(),
+            campaigns: Default::default(),
             proton_builds: None,
             autoplay: std::env::args().any(|argument| argument == "--play"),
             saved_cvars: None,
@@ -735,6 +745,9 @@ impl App {
                 screens::security::not_excluded(self, declined)
             }
             Event::Achievements(found) => screens::achievements::loaded(self, *found),
+            Event::Campaigns(list) => screens::campaigns::loaded(self, list),
+            Event::CampaignInstalled(done) => screens::campaigns::installed(self, done),
+            Event::CampaignRemoved(folder) => screens::campaigns::removed(self, folder),
             Event::Failed {
                 message_id,
                 args,
@@ -856,6 +869,14 @@ impl App {
                 let link = format!("steam://install/{app_id}");
                 if let Err(error) = recof_platform::open_in_shell(&link) {
                     log::warn!("{link} could not be opened: {error}");
+                }
+            }
+            ConfirmAction::RemoveCampaign { folder } => {
+                if let Some(install_root) = self.settings.install_path.clone() {
+                    self.worker.send(Job::RemoveCampaign {
+                        install_root,
+                        folder,
+                    });
                 }
             }
             ConfirmAction::RestoreBackup { archive } => {
@@ -1018,6 +1039,7 @@ impl App {
             Screen::Home => screens::home::home(self, ui),
             Screen::LaunchOptions => screens::home::launch_screen(self, ui),
             Screen::Achievements => screens::achievements::page(self, ui),
+            Screen::Campaigns => screens::campaigns::page(self, ui),
             Screen::Settings => screens::tools::settings(self, ui),
             Screen::Maintenance => screens::tools::maintenance(self, ui),
             Screen::BugReport => screens::tools::bug_report(self, ui),
